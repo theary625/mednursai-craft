@@ -13,8 +13,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslatePolish } from '@/hooks/useTranslatePolish';
+import { useQuery } from '@tanstack/react-query';
 import {
   type MarketingFields,
+  type BrandPreset,
   defaultMarketingFields,
   assembleMarketingPrompt,
   MARKETING_ROLES,
@@ -47,20 +49,53 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
 
+  // Load team profile for team_id
+  const { data: profile } = useQuery({
+    queryKey: ['profile', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('current_team_id').eq('user_id', user!.id).single();
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const teamId = profile?.current_team_id;
+
+  // Load brand presets from DB
+  const { data: brandPresets = [] } = useQuery({
+    queryKey: ['brand_presets', teamId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('brand_presets')
+        .select('*')
+        .eq('team_id', teamId!)
+        .order('is_default', { ascending: false })
+        .order('name');
+      return data || [];
+    },
+    enabled: !!teamId,
+  });
+
+  // Find matching preset for the selected brand voice
+  const selectedPreset = useMemo((): BrandPreset | undefined => {
+    if (!fields.brandVoice || fields.brandVoice === 'None') return undefined;
+    return brandPresets.find(p => p.name === fields.brandVoice) as BrandPreset | undefined;
+  }, [fields.brandVoice, brandPresets]);
+
   // Load team glossary
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: profile } = await supabase
+      const { data: prof } = await supabase
         .from('profiles')
         .select('current_team_id')
         .eq('user_id', user.id)
         .single();
-      if (!profile?.current_team_id) return;
+      if (!prof?.current_team_id) return;
       const { data } = await supabase
         .from('glossary')
         .select('khmer_term, english_translation, never_translate')
-        .eq('team_id', profile.current_team_id);
+        .eq('team_id', prof.current_team_id);
       if (data) setGlossary(data);
     })();
   }, [user]);
@@ -98,8 +133,8 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
     return pf;
   }, [fields, polished]);
 
-  const englishPrompt = useMemo(() => assembleMarketingPrompt(polishedFields), [polishedFields]);
-  const khmerPrompt = useMemo(() => assembleMarketingPrompt(fields), [fields]);
+  const englishPrompt = useMemo(() => assembleMarketingPrompt(polishedFields, selectedPreset), [polishedFields, selectedPreset]);
+  const khmerPrompt = useMemo(() => assembleMarketingPrompt(fields, selectedPreset), [fields, selectedPreset]);
 
   const handleGoalChange = (v: string) => {
     if (v === 'Other') {
