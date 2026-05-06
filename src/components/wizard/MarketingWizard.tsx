@@ -395,7 +395,7 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
       </div>
 
       {/* Right column — generated prompt */}
-      <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start">
+      <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
         <MarketingPromptPanel
           englishPrompt={englishPrompt}
           khmerPrompt={khmerPrompt}
