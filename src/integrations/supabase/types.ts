@@ -336,9 +336,11 @@ export type Database = {
           fields_json: Json
           id: string
           is_official: boolean
+          last_used_at: string | null
           mode: string
           tags: string[] | null
           title: string
+          usage_count: number
         }
         Insert: {
           created_at?: string
@@ -346,9 +348,11 @@ export type Database = {
           fields_json?: Json
           id?: string
           is_official?: boolean
+          last_used_at?: string | null
           mode: string
           tags?: string[] | null
           title: string
+          usage_count?: number
         }
         Update: {
           created_at?: string
@@ -356,9 +360,11 @@ export type Database = {
           fields_json?: Json
           id?: string
           is_official?: boolean
+          last_used_at?: string | null
           mode?: string
           tags?: string[] | null
           title?: string
+          usage_count?: number
         }
         Relationships: []
       }
@@ -367,6 +373,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_team_role: {
+        Args: { _team_id: string; _user_id: string }
+        Returns: string
+      }
       is_team_member: {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
