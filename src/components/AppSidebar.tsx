@@ -56,7 +56,8 @@ export default function AppSidebar({ currentMode, onModeChange }: Props) {
               {MODES.map(m => {
                 const Icon = iconMap[m.icon] || FileText;
                 const isActive = (m.key === 'marketing' && location.pathname === '/modes/marketing') ||
-                  (m.key !== 'marketing' && location.pathname === '/' && currentMode === m.key);
+                  (m.key === 'longform' && location.pathname === '/modes/long-form-writing') ||
+                  (m.key !== 'marketing' && m.key !== 'longform' && location.pathname === '/' && currentMode === m.key);
                 return (
                   <SidebarMenuItem key={m.key}>
                     <SidebarMenuButton

@@ -20,6 +20,8 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 import { assembleMarketingPrompt } from '@/lib/promptTemplates/marketing';
+import type { LongFormWritingFields } from '@/lib/promptTemplates/longFormWriting';
+import { assembleLongFormWritingPrompt } from '@/lib/promptTemplates/longFormWriting';
 
 type SortOption = 'recently_used' | 'recently_created' | 'alphabetical' | 'most_used';
 
@@ -157,7 +159,6 @@ export default function LibraryPage() {
   };
 
   const openInWizard = async (item: any, isTemplate: boolean) => {
-    // Track usage for saved prompts
     if (!isTemplate && item.id) {
       await supabase
         .from('prompts')
@@ -165,16 +166,20 @@ export default function LibraryPage() {
         .eq('id', item.id);
       queryClient.invalidateQueries({ queryKey: ['prompts'] });
     }
-    // Navigate with fields_json in state
     const fieldsJson = item.fields_json;
-    navigate('/modes/marketing', { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
+    const mode = item.mode || 'marketing';
+    const route = mode === 'long-form-writing' ? '/modes/long-form-writing' : '/modes/marketing';
+    navigate(route, { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
   };
 
   const copyPrompt = (item: any, isTemplate: boolean) => {
     let text = item.output_string;
     if (isTemplate || !text) {
-      // Assemble from fields_json
-      text = assembleMarketingPrompt(item.fields_json as MarketingFields);
+      if (item.mode === 'long-form-writing') {
+        text = assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields);
+      } else {
+        text = assembleMarketingPrompt(item.fields_json as MarketingFields);
+      }
     }
     navigator.clipboard.writeText(text);
     toast.success('Copied to clipboard!');
@@ -198,8 +203,15 @@ export default function LibraryPage() {
     >
       <CardHeader className="pb-2 space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="secondary" className="text-xs bg-primary/10 text-primary">
-            {t(`mode.${item.mode}`)}
+          <Badge
+            variant="secondary"
+            className={`text-xs ${
+              item.mode === 'long-form-writing'
+                ? 'bg-violet-500/10 text-violet-500'
+                : 'bg-primary/10 text-primary'
+            }`}
+          >
+            {t(`mode.${item.mode === 'long-form-writing' ? 'longform' : item.mode}`)}
           </Badge>
           {(item.tags || []).slice(0, 3).map((tag: string) => (
             <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
@@ -210,7 +222,9 @@ export default function LibraryPage() {
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground line-clamp-2">
           {isTemplate
-            ? item.description || assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120)
+            ? item.description || (item.mode === 'long-form-writing'
+              ? assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields).slice(0, 120)
+              : assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120))
             : (item.output_string || '').slice(0, 120)
           }
         </p>
