@@ -161,12 +161,20 @@ export default function LibraryPage() {
   };
 
   const openInWizard = async (item: any, isTemplate: boolean) => {
+    // Track usage for both prompts and templates
     if (!isTemplate && item.id) {
       await supabase
         .from('prompts')
         .update({ usage_count: (item.usage_count || 0) + 1, last_used_at: new Date().toISOString() })
         .eq('id', item.id);
       queryClient.invalidateQueries({ queryKey: ['prompts'] });
+    }
+    if (isTemplate && item.id) {
+      await supabase
+        .from('templates')
+        .update({ usage_count: (item.usage_count || 0) + 1, last_used_at: new Date().toISOString() })
+        .eq('id', item.id);
+      queryClient.invalidateQueries({ queryKey: ['templates'] });
     }
     const fieldsJson = item.fields_json;
     const mode = item.mode || 'marketing';
