@@ -1,6 +1,7 @@
-import { useState, useMemo } from 'react';
-import { UserCog, FileText, ShieldAlert, Target, Plus, Minus } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { UserCog, FileText, ShieldAlert, Target, Plus, Minus, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 import Panel from '@/components/wizard/Panel';
 import MarketingPromptPanel from '@/components/wizard/MarketingPromptPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -10,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useTranslatePolish } from '@/hooks/useTranslatePolish';
 import {
   type MarketingFields,
   defaultMarketingFields,
@@ -28,10 +31,41 @@ interface MarketingWizardProps {
   initialFields?: MarketingFields;
 }
 
+// Fields that should be translated on blur
+const TRANSLATABLE_FIELDS: (keyof MarketingFields)[] = [
+  'topic', 'audience', 'keyMessage', 'background', 'avoid',
+];
+
+// Polished values map: fieldKey -> polished English string
+type PolishedMap = Partial<Record<string, string>>;
+
 export default function MarketingWizard({ initialFields }: MarketingWizardProps) {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [fields, setFields] = useState<MarketingFields>(initialFields || defaultMarketingFields);
   const [customGoal, setCustomGoal] = useState('');
+  const [polished, setPolished] = useState<PolishedMap>({});
+  const [glossary, setGlossary] = useState<any[]>([]);
+
+  // Load team glossary
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('current_team_id')
+        .eq('user_id', user.id)
+        .single();
+      if (!profile?.current_team_id) return;
+      const { data } = await supabase
+        .from('glossary')
+        .select('khmer_term, english_translation, never_translate')
+        .eq('team_id', profile.current_team_id);
+      if (data) setGlossary(data);
+    })();
+  }, [user]);
+
+  const { translate, pending, unavailable } = useTranslatePolish(glossary);
 
   const update = <K extends keyof MarketingFields>(key: K, value: MarketingFields[K]) => {
     setFields(prev => ({ ...prev, [key]: value }));
@@ -44,7 +78,28 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
     });
   };
 
-  const prompt = useMemo(() => assembleMarketingPrompt(fields), [fields]);
+  const handleBlurTranslate = useCallback(async (fieldKey: keyof MarketingFields) => {
+    const raw = fields[fieldKey];
+    if (typeof raw !== 'string' || !raw.trim()) return;
+    const result = await translate(raw);
+    if (result) {
+      setPolished(prev => ({ ...prev, [fieldKey]: result.polished_english }));
+    }
+  }, [fields, translate]);
+
+  // Build polished fields for English prompt assembly
+  const polishedFields = useMemo((): MarketingFields => {
+    const pf = { ...fields };
+    for (const key of TRANSLATABLE_FIELDS) {
+      if (polished[key]) {
+        (pf as any)[key] = polished[key];
+      }
+    }
+    return pf;
+  }, [fields, polished]);
+
+  const englishPrompt = useMemo(() => assembleMarketingPrompt(polishedFields), [polishedFields]);
+  const khmerPrompt = useMemo(() => assembleMarketingPrompt(fields), [fields]);
 
   const handleGoalChange = (v: string) => {
     if (v === 'Other') {
@@ -54,7 +109,11 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
     }
   };
 
-  // Segmented control component
+  const isFieldPending = (key: string) => {
+    const raw = (fields as any)[key];
+    return typeof raw === 'string' && pending.has(raw);
+  };
+
   const Segmented = ({ options, value, onChange }: { options: { value: string; label: string }[]; value: string; onChange: (v: string) => void }) => (
     <div className="flex rounded-lg border bg-muted/30 p-0.5">
       {options.map(opt => (
@@ -72,6 +131,10 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
         </button>
       ))}
     </div>
+  );
+
+  const FieldSpinner = ({ fieldKey }: { fieldKey: string }) => (
+    isFieldPending(fieldKey) ? <Loader2 className="w-3 h-3 animate-spin text-primary inline ml-1" /> : null
   );
 
   return (
@@ -128,22 +191,30 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
           icon={<FileText className="w-4 h-4 text-primary" />}
         >
           <div className="space-y-2">
-            <Label>{t('field.topic')} <span className="text-destructive">*</span></Label>
+            <Label>{t('field.topic')} <span className="text-destructive">*</span> <FieldSpinner fieldKey="topic" /></Label>
             <Textarea
               value={fields.topic}
               onChange={e => update('topic', e.target.value)}
+              onBlur={() => handleBlurTranslate('topic')}
               placeholder="What is this content about? (Khmer or English)"
               className="min-h-[80px] font-khmer"
             />
+            {polished.topic && polished.topic !== fields.topic && (
+              <p className="text-xs text-muted-foreground italic">→ {polished.topic}</p>
+            )}
           </div>
           <div className="space-y-2">
-            <Label>{t('field.audience')} <span className="text-destructive">*</span></Label>
+            <Label>{t('field.audience')} <span className="text-destructive">*</span> <FieldSpinner fieldKey="audience" /></Label>
             <Textarea
               value={fields.audience}
               onChange={e => update('audience', e.target.value)}
+              onBlur={() => handleBlurTranslate('audience')}
               placeholder="Who is this for? Be specific about role, country, language."
               className="min-h-[80px] font-khmer"
             />
+            {polished.audience && polished.audience !== fields.audience && (
+              <p className="text-xs text-muted-foreground italic">→ {polished.audience}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label>{t('field.goal')}</Label>
@@ -169,18 +240,20 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
             )}
           </div>
           <div className="space-y-2">
-            <Label>Key message</Label>
+            <Label>Key message <FieldSpinner fieldKey="keyMessage" /></Label>
             <Input
               value={fields.keyMessage}
               onChange={e => update('keyMessage', e.target.value)}
+              onBlur={() => handleBlurTranslate('keyMessage')}
               placeholder="If they remember one thing, what is it?"
             />
           </div>
           <div className="space-y-2">
-            <Label>{t('field.context')}</Label>
+            <Label>{t('field.context')} <FieldSpinner fieldKey="background" /></Label>
             <Textarea
               value={fields.background}
               onChange={e => update('background', e.target.value)}
+              onBlur={() => handleBlurTranslate('background')}
               placeholder="Anything else the AI should know? Course details, dates, offers."
               className="min-h-[80px] font-khmer"
             />
@@ -194,10 +267,11 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
           icon={<ShieldAlert className="w-4 h-4 text-primary" />}
         >
           <div className="space-y-2">
-            <Label>{t('field.avoid')}</Label>
+            <Label>{t('field.avoid')} <FieldSpinner fieldKey="avoid" /></Label>
             <Textarea
               value={fields.avoid}
               onChange={e => update('avoid', e.target.value)}
+              onBlur={() => handleBlurTranslate('avoid')}
               placeholder="Words, claims, tones, topics to skip."
               className="min-h-[80px]"
             />
@@ -322,7 +396,13 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
 
       {/* Right column — generated prompt */}
       <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start">
-        <MarketingPromptPanel prompt={prompt} fields={fields} />
+        <MarketingPromptPanel
+          englishPrompt={englishPrompt}
+          khmerPrompt={khmerPrompt}
+          fields={fields}
+          translationUnavailable={unavailable}
+          hasPolishedContent={Object.keys(polished).length > 0}
+        />
       </div>
     </div>
   );
