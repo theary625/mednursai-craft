@@ -318,6 +318,7 @@ export default function LibraryPage() {
               <SelectItem value="all">All Modes</SelectItem>
               <SelectItem value="marketing">{t('mode.marketing')}</SelectItem>
               <SelectItem value="long-form-writing">{t('mode.longform')}</SelectItem>
+              <SelectItem value="text-to-image">{t('mode.text-to-image')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={tagFilter} onValueChange={setTagFilter}>
