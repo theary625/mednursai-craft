@@ -159,7 +159,6 @@ export default function LibraryPage() {
   };
 
   const openInWizard = async (item: any, isTemplate: boolean) => {
-    // Track usage for saved prompts
     if (!isTemplate && item.id) {
       await supabase
         .from('prompts')
@@ -167,9 +166,10 @@ export default function LibraryPage() {
         .eq('id', item.id);
       queryClient.invalidateQueries({ queryKey: ['prompts'] });
     }
-    // Navigate with fields_json in state
     const fieldsJson = item.fields_json;
-    navigate('/modes/marketing', { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
+    const mode = item.mode || 'marketing';
+    const route = mode === 'long-form-writing' ? '/modes/long-form-writing' : '/modes/marketing';
+    navigate(route, { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
   };
 
   const copyPrompt = (item: any, isTemplate: boolean) => {
