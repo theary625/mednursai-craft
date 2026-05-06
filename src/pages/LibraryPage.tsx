@@ -222,7 +222,9 @@ export default function LibraryPage() {
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground line-clamp-2">
           {isTemplate
-            ? item.description || assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120)
+            ? item.description || (item.mode === 'long-form-writing'
+              ? assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields).slice(0, 120)
+              : assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120))
             : (item.output_string || '').slice(0, 120)
           }
         </p>
