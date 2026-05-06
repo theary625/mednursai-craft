@@ -279,6 +279,3 @@ export default function TeamSettings() {
     </div>
   );
 }
-
-// Need Label for the invite dialog
-import { Label } from '@/components/ui/label';
