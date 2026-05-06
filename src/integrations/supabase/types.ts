@@ -14,13 +14,252 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      brand_presets: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          style: string | null
+          team_id: string
+          tone: string | null
+          voice_description: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          style?: string | null
+          team_id: string
+          tone?: string | null
+          voice_description?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          style?: string | null
+          team_id?: string
+          tone?: string | null
+          voice_description?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_presets_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      glossary: {
+        Row: {
+          created_at: string
+          english_translation: string
+          id: string
+          khmer_term: string
+          team_id: string
+        }
+        Insert: {
+          created_at?: string
+          english_translation: string
+          id?: string
+          khmer_term: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          english_translation?: string
+          id?: string
+          khmer_term?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "glossary_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          current_team_id: string | null
+          full_name: string | null
+          id: string
+          ui_language: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          current_team_id?: string | null
+          full_name?: string | null
+          id?: string
+          ui_language?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          current_team_id?: string | null
+          full_name?: string | null
+          id?: string
+          ui_language?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_current_team_id_fkey"
+            columns: ["current_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prompts: {
+        Row: {
+          created_at: string
+          created_by: string
+          fields_json: Json
+          id: string
+          is_template: boolean
+          mode: string
+          output_string: string
+          tags: string[] | null
+          team_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          fields_json?: Json
+          id?: string
+          is_template?: boolean
+          mode: string
+          output_string?: string
+          tags?: string[] | null
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          fields_json?: Json
+          id?: string
+          is_template?: boolean
+          mode?: string
+          output_string?: string
+          tags?: string[] | null
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompts_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runs: {
+        Row: {
+          created_at: string
+          id: string
+          model: string
+          prompt_id: string | null
+          response_text: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          model?: string
+          prompt_id?: string | null
+          response_text?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          model?: string
+          prompt_id?: string | null
+          response_text?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runs_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "prompts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_team_member: {
+        Args: { _team_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
