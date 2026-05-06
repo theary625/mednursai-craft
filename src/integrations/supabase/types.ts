@@ -17,30 +17,39 @@ export type Database = {
       brand_presets: {
         Row: {
           created_at: string
+          description: string | null
+          example_phrases: string[] | null
           id: string
+          is_default: boolean
           name: string
-          style: string | null
+          role_guidance: string | null
           team_id: string
-          tone: string | null
-          voice_description: string | null
+          things_to_avoid: string | null
+          tone_guidance: string | null
         }
         Insert: {
           created_at?: string
+          description?: string | null
+          example_phrases?: string[] | null
           id?: string
+          is_default?: boolean
           name: string
-          style?: string | null
+          role_guidance?: string | null
           team_id: string
-          tone?: string | null
-          voice_description?: string | null
+          things_to_avoid?: string | null
+          tone_guidance?: string | null
         }
         Update: {
           created_at?: string
+          description?: string | null
+          example_phrases?: string[] | null
           id?: string
+          is_default?: boolean
           name?: string
-          style?: string | null
+          role_guidance?: string | null
           team_id?: string
-          tone?: string | null
-          voice_description?: string | null
+          things_to_avoid?: string | null
+          tone_guidance?: string | null
         }
         Relationships: [
           {
@@ -233,6 +242,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      team_invites: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          role_to_assign: string
+          team_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          role_to_assign?: string
+          team_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          role_to_assign?: string
+          team_id?: string
+        }
+        Relationships: []
       }
       team_members: {
         Row: {
