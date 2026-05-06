@@ -39,6 +39,8 @@ function AppShell() {
     setCurrentMode(mode);
     if (mode === 'marketing') {
       navigate("/modes/marketing");
+    } else if (mode === 'longform') {
+      navigate("/modes/long-form-writing");
     } else {
       navigate("/");
     }
