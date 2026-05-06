@@ -73,6 +73,7 @@ function AppShell() {
                 <Route path="glossary" element={<GlossarySettings />} />
                 <Route path="team" element={<TeamSettings />} />
               </Route>
+              <Route path="/join/:code" element={<JoinTeamPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
