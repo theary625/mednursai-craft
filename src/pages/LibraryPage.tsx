@@ -214,6 +214,8 @@ export default function LibraryPage() {
             className={`text-xs ${
               item.mode === 'long-form-writing'
                 ? 'bg-violet-500/10 text-violet-500'
+                : item.mode === 'text-to-image'
+                ? 'bg-emerald-500/10 text-emerald-500'
                 : 'bg-primary/10 text-primary'
             }`}
           >
@@ -230,6 +232,8 @@ export default function LibraryPage() {
           {isTemplate
             ? item.description || (item.mode === 'long-form-writing'
               ? assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields).slice(0, 120)
+              : item.mode === 'text-to-image'
+              ? assembleTextToImagePrompt(item.fields_json as TextToImageFields).slice(0, 120)
               : assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120))
             : (item.output_string || '').slice(0, 120)
           }
