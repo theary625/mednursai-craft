@@ -75,9 +75,11 @@ const translations: Record<string, Record<Language, string>> = {
   
   // Settings
   'settings.title': { km: 'ការកំណត់', en: 'Settings' },
+  'settings.profile': { km: 'ប្រវត្តិរូប', en: 'Profile' },
+  'settings.brandVoice': { km: 'សម្លេងម៉ាកយីហោ', en: 'Brand Voice' },
   'settings.brandPresets': { km: 'សម្លេងម៉ាកយីហោ', en: 'Brand Voice Presets' },
   'settings.glossary': { km: 'វចនានុក្រម', en: 'Glossary' },
-  'settings.team': { km: 'សមាជិកក្រុម', en: 'Team Members' },
+  'settings.team': { km: 'សមាជិកក្រុម', en: 'Team' },
   
   // Experience levels
   'exp.junior': { km: 'កម្រិតទាប', en: 'Junior' },

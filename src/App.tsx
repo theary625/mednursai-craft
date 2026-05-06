@@ -12,7 +12,11 @@ import AppSidebar from "@/components/AppSidebar";
 import TopBar from "@/components/TopBar";
 import WizardPage from "@/pages/WizardPage";
 import LibraryPage from "@/pages/LibraryPage";
-import SettingsPage from "@/pages/SettingsPage";
+import SettingsLayout from "@/pages/settings/SettingsLayout";
+import ProfileSettings from "@/pages/settings/ProfileSettings";
+import BrandVoiceSettings from "@/pages/settings/BrandVoiceSettings";
+import GlossarySettings from "@/pages/settings/GlossarySettings";
+import TeamSettings from "@/pages/settings/TeamSettings";
 import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/NotFound";
 import MarketingPage from "@/pages/modes/Marketing";
@@ -62,7 +66,12 @@ function AppShell() {
               <Route path="/modes/long-form-writing" element={<LongFormWritingPage />} />
               <Route path="/modes/text-to-image" element={<TextToImagePage />} />
               <Route path="/library" element={<LibraryPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings" element={<SettingsLayout />}>
+                <Route path="profile" element={<ProfileSettings />} />
+                <Route path="brand-voice" element={<BrandVoiceSettings />} />
+                <Route path="glossary" element={<GlossarySettings />} />
+                <Route path="team" element={<TeamSettings />} />
+              </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
