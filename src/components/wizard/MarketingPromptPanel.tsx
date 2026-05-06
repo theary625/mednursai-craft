@@ -216,6 +216,17 @@ export default function MarketingPromptPanel({
         )}
       </div>
 
+      {runner.status !== 'idle' && (
+        <RunOutputPanel
+          output={runner.output}
+          status={runner.status}
+          errorMessage={runner.errorMessage}
+          runId={runner.runId}
+          onCancel={runner.cancel}
+          onRetry={() => runner.run(activeEnglish, 'marketing')}
+        />
+      )}
+
       {/* Save dialog */}
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
         <DialogContent className="sm:max-w-md">
