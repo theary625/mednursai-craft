@@ -130,13 +130,16 @@ export const LONG_FORM_READING_LEVELS = [
   'Professional/clinical',
 ];
 
-export function assembleLongFormWritingPrompt(fields: LongFormWritingFields): string {
+import type { BrandPreset } from './marketing';
+export type { BrandPreset };
+
+export function assembleLongFormWritingPrompt(fields: LongFormWritingFields, preset?: BrandPreset): string {
   const lines: string[] = [];
 
   // Opening line
   let opener = `Act as a ${fields.role || 'Clinical Educator'}`;
   if (fields.experience) opener += ` (${fields.experience} level)`;
-  if (fields.brandVoice) opener += ` applying the ${fields.brandVoice} brand voice`;
+  if (fields.brandVoice && fields.brandVoice !== 'None') opener += ` applying the ${fields.brandVoice} brand voice`;
   opener += `, writing for a ${fields.clinicalAuthority || 'Practicing nurse'} reader.`;
   lines.push(opener);
 
@@ -157,6 +160,18 @@ export function assembleLongFormWritingPrompt(fields: LongFormWritingFields): st
       if (questions) lines.push(`- Key questions to answer:\n${questions}`);
     }
     if (fields.sourcesContext) lines.push(`- Sources & references: ${fields.sourcesContext}`);
+  }
+
+  // BRAND VOICE block
+  if (preset && fields.brandVoice && fields.brandVoice !== 'None') {
+    lines.push('');
+    lines.push('BRAND VOICE');
+    if (preset.tone_guidance) lines.push(`- Tone: ${preset.tone_guidance}`);
+    if (preset.role_guidance) lines.push(`- Voice persona: ${preset.role_guidance}`);
+    if (preset.example_phrases && preset.example_phrases.length > 0) {
+      lines.push(`- Example phrases: ${preset.example_phrases.map(p => `"${p}"`).join(', ')}`);
+    }
+    if (preset.things_to_avoid) lines.push(`- Avoid: ${preset.things_to_avoid}`);
   }
 
   // CONSTRAINTS
