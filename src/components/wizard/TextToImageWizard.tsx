@@ -12,13 +12,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslatePolish } from '@/hooks/useTranslatePolish';
+import { useQuery } from '@tanstack/react-query';
+import type { BrandPreset } from '@/lib/promptTemplates/marketing';
 import {
   type TextToImageFields,
   defaultTextToImageFields,
   assembleTextToImagePrompt,
   VISUAL_STYLES,
   STYLE_STRENGTHS,
-  BRAND_VOICES,
   QUALITY_OPTIONS,
   COMPOSITIONS,
   MOOD_ATMOSPHERES,
@@ -46,19 +47,49 @@ export default function TextToImageWizard({ initialFields }: Props) {
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
 
+  const { data: profile } = useQuery({
+    queryKey: ['profile', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('current_team_id').eq('user_id', user!.id).single();
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const teamId = profile?.current_team_id;
+
+  const { data: brandPresets = [] } = useQuery({
+    queryKey: ['brand_presets', teamId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('brand_presets')
+        .select('*')
+        .eq('team_id', teamId!)
+        .order('is_default', { ascending: false })
+        .order('name');
+      return data || [];
+    },
+    enabled: !!teamId,
+  });
+
+  const selectedPreset = useMemo((): BrandPreset | undefined => {
+    if (!fields.brandVoice || fields.brandVoice === 'None') return undefined;
+    return brandPresets.find(p => p.name === fields.brandVoice) as BrandPreset | undefined;
+  }, [fields.brandVoice, brandPresets]);
+
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: profile } = await supabase
+      const { data: prof } = await supabase
         .from('profiles')
         .select('current_team_id')
         .eq('user_id', user.id)
         .single();
-      if (!profile?.current_team_id) return;
+      if (!prof?.current_team_id) return;
       const { data } = await supabase
         .from('glossary')
         .select('khmer_term, english_translation, never_translate')
-        .eq('team_id', profile.current_team_id);
+        .eq('team_id', prof.current_team_id);
       if (data) setGlossary(data);
     })();
   }, [user]);
@@ -98,8 +129,8 @@ export default function TextToImageWizard({ initialFields }: Props) {
     return pf;
   }, [fields, polished]);
 
-  const englishPrompt = useMemo(() => assembleTextToImagePrompt(polishedFields), [polishedFields]);
-  const khmerPrompt = useMemo(() => assembleTextToImagePrompt(fields), [fields]);
+  const englishPrompt = useMemo(() => assembleTextToImagePrompt(polishedFields, selectedPreset), [polishedFields, selectedPreset]);
+  const khmerPrompt = useMemo(() => assembleTextToImagePrompt(fields, selectedPreset), [fields, selectedPreset]);
 
   const isFieldPending = (key: string) => {
     const raw = (fields as any)[key];
