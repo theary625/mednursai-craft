@@ -90,8 +90,8 @@ export default function AppSidebar({ currentMode, onModeChange }: Props) {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
-                  <NavLink to="/settings" className="flex items-center gap-2">
+                <SidebarMenuButton asChild isActive={location.pathname.startsWith('/settings')}>
+                  <NavLink to="/settings/profile" className="flex items-center gap-2">
                     <Settings className="w-4 h-4" />
                     {!collapsed && <span className="text-sm">{t('nav.settings')}</span>}
                   </NavLink>
