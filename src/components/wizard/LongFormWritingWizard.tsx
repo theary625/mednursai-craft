@@ -207,9 +207,9 @@ export default function LongFormWritingWizard({ initialFields }: Props) {
               <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">None</SelectItem>
-                <SelectItem value="Mednurse Professional">Mednurse Professional</SelectItem>
-                <SelectItem value="Mednurse Friendly">Mednurse Friendly</SelectItem>
-                <SelectItem value="Mednurse Educational">Mednurse Educational</SelectItem>
+                {brandPresets.map(p => (
+                  <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
