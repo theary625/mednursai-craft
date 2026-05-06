@@ -203,8 +203,15 @@ export default function LibraryPage() {
     >
       <CardHeader className="pb-2 space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="secondary" className="text-xs bg-primary/10 text-primary">
-            {t(`mode.${item.mode}`)}
+          <Badge
+            variant="secondary"
+            className={`text-xs ${
+              item.mode === 'long-form-writing'
+                ? 'bg-violet-500/10 text-violet-500'
+                : 'bg-primary/10 text-primary'
+            }`}
+          >
+            {t(`mode.${item.mode === 'long-form-writing' ? 'longform' : item.mode}`)}
           </Badge>
           {(item.tags || []).slice(0, 3).map((tag: string) => (
             <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
