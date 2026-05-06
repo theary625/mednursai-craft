@@ -33,17 +33,30 @@ import {
 
 interface Props {
   initialFields?: TextToImageFields;
+  onFieldsChange?: (fields: TextToImageFields) => void;
+  hidePromptPanel?: boolean;
 }
 
-// Only subject and scene trigger translate-polish
 const TRANSLATABLE_FIELDS: (keyof TextToImageFields)[] = ['subject', 'scene'];
-
 type PolishedMap = Partial<Record<string, string>>;
 
-export default function TextToImageWizard({ initialFields }: Props) {
+export default function TextToImageWizard({ initialFields, onFieldsChange, hidePromptPanel }: Props) {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const [fields, setFields] = useState<TextToImageFields>(initialFields || defaultTextToImageFields);
+  const [fields, setFieldsInternal] = useState<TextToImageFields>(initialFields || defaultTextToImageFields);
+
+  const setFields = useCallback((updater: TextToImageFields | ((prev: TextToImageFields) => TextToImageFields)) => {
+    setFieldsInternal(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      onFieldsChange?.(next);
+      return next;
+    });
+  }, [onFieldsChange]);
+
+  useEffect(() => {
+    if (initialFields) setFieldsInternal(initialFields);
+  }, [initialFields]);
+
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
 
