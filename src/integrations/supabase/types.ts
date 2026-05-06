@@ -182,25 +182,46 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          latency_ms: number | null
+          mode: string
           model: string
+          model_used: string
           prompt_id: string | null
+          prompt_string: string
+          rating: string | null
           response_text: string | null
+          team_id: string | null
+          token_estimate: number | null
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          latency_ms?: number | null
+          mode?: string
           model?: string
+          model_used?: string
           prompt_id?: string | null
+          prompt_string?: string
+          rating?: string | null
           response_text?: string | null
+          team_id?: string | null
+          token_estimate?: number | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          latency_ms?: number | null
+          mode?: string
           model?: string
+          model_used?: string
           prompt_id?: string | null
+          prompt_string?: string
+          rating?: string | null
           response_text?: string | null
+          team_id?: string | null
+          token_estimate?: number | null
           user_id?: string
         }
         Relationships: [
