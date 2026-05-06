@@ -175,8 +175,11 @@ export default function LibraryPage() {
   const copyPrompt = (item: any, isTemplate: boolean) => {
     let text = item.output_string;
     if (isTemplate || !text) {
-      // Assemble from fields_json
-      text = assembleMarketingPrompt(item.fields_json as MarketingFields);
+      if (item.mode === 'long-form-writing') {
+        text = assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields);
+      } else {
+        text = assembleMarketingPrompt(item.fields_json as MarketingFields);
+      }
     }
     navigator.clipboard.writeText(text);
     toast.success('Copied to clipboard!');
