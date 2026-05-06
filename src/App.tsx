@@ -36,7 +36,11 @@ function AppShell() {
 
   const handleModeChange = (mode: Mode) => {
     setCurrentMode(mode);
-    navigate("/");
+    if (mode === 'marketing') {
+      navigate("/modes/marketing");
+    } else {
+      navigate("/");
+    }
   };
 
   return (
