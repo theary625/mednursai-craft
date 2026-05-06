@@ -196,3 +196,40 @@ describe('getToolUrl', () => {
     expect(copyFirst).toBe(true);
   });
 });
+
+describe('assembleTextToImagePrompt with BrandPreset', () => {
+  const preset: BrandPreset = {
+    name: 'Mednurse Professional',
+    tone_guidance: 'Clinical and caring',
+  };
+
+  it('uses preset name as style descriptor when brandVoice is set', () => {
+    const fields: TextToImageFields = {
+      ...defaultTextToImageFields,
+      brandVoice: 'Mednurse Professional',
+      subject: 'a nurse',
+    };
+    const result = assembleTextToImagePrompt(fields, preset);
+    expect(result).toContain('Mednurse Professional');
+  });
+
+  it('does not include brand voice when set to None', () => {
+    const fields: TextToImageFields = {
+      ...defaultTextToImageFields,
+      brandVoice: 'None',
+      subject: 'a nurse',
+    };
+    const result = assembleTextToImagePrompt(fields, preset);
+    expect(result).not.toContain('Mednurse Professional');
+  });
+
+  it('uses raw brandVoice string when no preset provided', () => {
+    const fields: TextToImageFields = {
+      ...defaultTextToImageFields,
+      brandVoice: 'Custom Voice',
+      subject: 'a nurse',
+    };
+    const result = assembleTextToImagePrompt(fields);
+    expect(result).toContain('Custom Voice');
+  });
+});
