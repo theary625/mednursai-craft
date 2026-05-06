@@ -11,7 +11,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle, Play } from 'lucide-react';
+import RunOutputPanel from '@/components/wizard/RunOutputPanel';
+import { useRunPrompt } from '@/hooks/useRunPrompt';
 import { useState, useMemo } from 'react';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 
@@ -39,6 +41,7 @@ export default function MarketingPromptPanel({
   const [saveTags, setSaveTags] = useState<string[]>([]);
   const [useRawInput, setUseRawInput] = useState(false);
   const [editedEnglish, setEditedEnglish] = useState<string | null>(null);
+  const runner = useRunPrompt();
 
   // The active English prompt: edited > polished > raw
   const activeEnglish = editedEnglish !== null ? editedEnglish : (useRawInput ? khmerPrompt : englishPrompt);
@@ -189,6 +192,13 @@ export default function MarketingPromptPanel({
             )}
 
             <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => runner.run(activeEnglish, 'marketing')}
+                disabled={runner.status === 'streaming' || !activeEnglish.trim()}
+              >
+                <Play className="w-3 h-3 mr-1" /> Try it now
+              </Button>
               <Button size="sm" variant="outline" onClick={copyToClipboard}>
                 <Copy className="w-3 h-3 mr-1" /> {t('action.copy')}
               </Button>
@@ -205,6 +215,17 @@ export default function MarketingPromptPanel({
           </>
         )}
       </div>
+
+      {runner.status !== 'idle' && (
+        <RunOutputPanel
+          output={runner.output}
+          status={runner.status}
+          errorMessage={runner.errorMessage}
+          runId={runner.runId}
+          onCancel={runner.cancel}
+          onRetry={() => runner.run(activeEnglish, 'marketing')}
+        />
+      )}
 
       {/* Save dialog */}
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
