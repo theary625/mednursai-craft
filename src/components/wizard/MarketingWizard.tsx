@@ -31,6 +31,7 @@ import {
 
 interface MarketingWizardProps {
   initialFields?: MarketingFields;
+  onFieldsChange?: (fields: MarketingFields) => void;
 }
 
 // Fields that should be translated on blur
