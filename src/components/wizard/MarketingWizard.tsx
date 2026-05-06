@@ -42,10 +42,26 @@ const TRANSLATABLE_FIELDS: (keyof MarketingFields)[] = [
 // Polished values map: fieldKey -> polished English string
 type PolishedMap = Partial<Record<string, string>>;
 
-export default function MarketingWizard({ initialFields }: MarketingWizardProps) {
+export default function MarketingWizard({ initialFields, onFieldsChange }: MarketingWizardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const [fields, setFields] = useState<MarketingFields>(initialFields || defaultMarketingFields);
+  const [fields, setFieldsInternal] = useState<MarketingFields>(initialFields || defaultMarketingFields);
+  
+  // Sync with parent when fields change
+  const setFields = useCallback((updater: MarketingFields | ((prev: MarketingFields) => MarketingFields)) => {
+    setFieldsInternal(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      onFieldsChange?.(next);
+      return next;
+    });
+  }, [onFieldsChange]);
+
+  // Sync from parent when initialFields changes (e.g. chat extraction)
+  useEffect(() => {
+    if (initialFields) {
+      setFieldsInternal(initialFields);
+    }
+  }, [initialFields]);
   const [customGoal, setCustomGoal] = useState('');
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
