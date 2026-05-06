@@ -106,7 +106,7 @@ function RunOutputPanel({ output, status, errorMessage, runId, onCancel, onRetry
       {(status === 'done' || status === 'cancelled') && output && (
         <>
           {showVariations ? (
-            <div className="space-y-3">
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
               {variations.map((v, i) => (
                 <div key={i} className="rounded-md border bg-muted/30 p-3 relative group">
                   <div className="flex items-center justify-between mb-2">
