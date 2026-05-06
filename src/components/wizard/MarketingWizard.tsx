@@ -43,7 +43,7 @@ const TRANSLATABLE_FIELDS: (keyof MarketingFields)[] = [
 // Polished values map: fieldKey -> polished English string
 type PolishedMap = Partial<Record<string, string>>;
 
-export default function MarketingWizard({ initialFields, onFieldsChange }: MarketingWizardProps) {
+export default function MarketingWizard({ initialFields, onFieldsChange, hidePromptPanel }: MarketingWizardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [fields, setFieldsInternal] = useState<MarketingFields>(initialFields || defaultMarketingFields);
