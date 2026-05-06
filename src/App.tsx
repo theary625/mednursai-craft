@@ -52,6 +52,7 @@ function AppShell() {
           <main className="flex-1 overflow-hidden">
             <Routes>
               <Route path="/" element={<WizardPage mode={currentMode} />} />
+              <Route path="/modes/marketing" element={<MarketingPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
