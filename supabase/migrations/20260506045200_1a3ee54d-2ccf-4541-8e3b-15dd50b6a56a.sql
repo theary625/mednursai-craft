@@ -1,0 +1,1 @@
+ALTER TABLE public.glossary ADD COLUMN never_translate boolean NOT NULL DEFAULT false;
