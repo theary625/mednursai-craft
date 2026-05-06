@@ -192,6 +192,13 @@ export default function MarketingPromptPanel({
             )}
 
             <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => runner.run(activeEnglish, 'marketing')}
+                disabled={runner.status === 'streaming' || !activeEnglish.trim()}
+              >
+                <Play className="w-3 h-3 mr-1" /> Try it now
+              </Button>
               <Button size="sm" variant="outline" onClick={copyToClipboard}>
                 <Copy className="w-3 h-3 mr-1" /> {t('action.copy')}
               </Button>
