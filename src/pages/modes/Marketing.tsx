@@ -123,7 +123,7 @@ export default function MarketingPage() {
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-3">
-              <MarketingWizard initialFields={fields} onFieldsChange={setFields} />
+              <MarketingWizard initialFields={fields} onFieldsChange={setFields} hidePromptPanel />
             </CollapsibleContent>
           </Collapsible>
         </div>
