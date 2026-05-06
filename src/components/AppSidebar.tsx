@@ -49,7 +49,7 @@ export default function AppSidebar({ currentMode, onModeChange }: Props) {
           )}
         </div>
 
-        <SidebarGroup defaultOpen>
+        <SidebarGroup>
           <SidebarGroupLabel className="text-xs">{!collapsed ? 'Modes' : ''}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
