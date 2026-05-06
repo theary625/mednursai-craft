@@ -73,7 +73,8 @@ export default function GlossarySettings() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, field, value }: { id: string; field: string; value: any }) => {
-      const { error } = await supabase.from('glossary').update({ [field]: value }).eq('id', id);
+      const payload: Record<string, any> = { [field]: value };
+      const { error } = await supabase.from('glossary').update(payload as any).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
