@@ -3,7 +3,17 @@ import {
   assembleMarketingPrompt,
   defaultMarketingFields,
   type MarketingFields,
+  type BrandPreset,
 } from '../marketing';
+
+const testPreset: BrandPreset = {
+  name: 'Professional',
+  description: 'For formal clinical content',
+  tone_guidance: 'Authoritative yet empathetic',
+  example_phrases: ['evidence-based practice', 'clinical best practice'],
+  things_to_avoid: 'Slang, colloquialisms',
+  role_guidance: 'Senior clinical educator with 15+ years',
+};
 
 describe('assembleMarketingPrompt', () => {
   it('returns minimal prompt for default fields', () => {
@@ -62,5 +72,52 @@ describe('assembleMarketingPrompt', () => {
     expect(result).not.toContain('Background');
     expect(result).not.toContain('Avoid');
     expect(result).not.toContain('CONSTRAINTS');
+  });
+
+  it('injects BRAND VOICE block when preset is provided and brandVoice is set', () => {
+    const fields: MarketingFields = {
+      ...defaultMarketingFields,
+      brandVoice: 'Professional',
+      topic: 'Test topic',
+    };
+    const result = assembleMarketingPrompt(fields, testPreset);
+    expect(result).toContain('BRAND VOICE');
+    expect(result).toContain('Authoritative yet empathetic');
+    expect(result).toContain('"evidence-based practice"');
+    expect(result).toContain('Slang, colloquialisms');
+    expect(result).toContain('Senior clinical educator');
+  });
+
+  it('does NOT inject BRAND VOICE when brandVoice is None', () => {
+    const fields: MarketingFields = {
+      ...defaultMarketingFields,
+      brandVoice: 'None',
+      topic: 'Test topic',
+    };
+    const result = assembleMarketingPrompt(fields, testPreset);
+    expect(result).not.toContain('BRAND VOICE');
+  });
+
+  it('does NOT inject BRAND VOICE when preset is missing', () => {
+    const fields: MarketingFields = {
+      ...defaultMarketingFields,
+      brandVoice: 'Professional',
+      topic: 'Test topic',
+    };
+    const result = assembleMarketingPrompt(fields);
+    expect(result).not.toContain('BRAND VOICE');
+  });
+
+  it('handles preset with missing optional fields', () => {
+    const minPreset: BrandPreset = { name: 'Minimal' };
+    const fields: MarketingFields = {
+      ...defaultMarketingFields,
+      brandVoice: 'Minimal',
+      topic: 'Test',
+    };
+    const result = assembleMarketingPrompt(fields, minPreset);
+    expect(result).toContain('BRAND VOICE');
+    expect(result).not.toContain('Tone:');
+    expect(result).not.toContain('Voice persona:');
   });
 });

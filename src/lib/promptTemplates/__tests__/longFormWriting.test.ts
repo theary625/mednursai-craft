@@ -4,6 +4,15 @@ import {
   defaultLongFormWritingFields,
   type LongFormWritingFields,
 } from '../longFormWriting';
+import type { BrandPreset } from '../marketing';
+
+const testPreset: BrandPreset = {
+  name: 'Professional',
+  tone_guidance: 'Authoritative yet empathetic',
+  example_phrases: ['evidence-based practice'],
+  things_to_avoid: 'Slang',
+  role_guidance: 'Senior clinical educator',
+};
 
 describe('assembleLongFormWritingPrompt', () => {
   it('produces a sane prompt from default fields with no broken lines', () => {
@@ -104,5 +113,26 @@ describe('assembleLongFormWritingPrompt', () => {
     expect(result).toContain('• What is X?');
     expect(result).toContain('• Why does Y matter?');
     expect(result).toContain('• How to do Z?');
+  });
+
+  it('injects BRAND VOICE block with preset', () => {
+    const fields: LongFormWritingFields = {
+      ...defaultLongFormWritingFields,
+      brandVoice: 'Professional',
+      topic: 'Test',
+    };
+    const result = assembleLongFormWritingPrompt(fields, testPreset);
+    expect(result).toContain('BRAND VOICE');
+    expect(result).toContain('Authoritative yet empathetic');
+  });
+
+  it('omits BRAND VOICE when brandVoice is empty', () => {
+    const fields: LongFormWritingFields = {
+      ...defaultLongFormWritingFields,
+      brandVoice: '',
+      topic: 'Test',
+    };
+    const result = assembleLongFormWritingPrompt(fields, testPreset);
+    expect(result).not.toContain('BRAND VOICE');
   });
 });

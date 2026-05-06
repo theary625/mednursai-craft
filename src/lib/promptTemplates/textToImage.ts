@@ -198,7 +198,10 @@ function buildToolSuffix(targetTool: string, aspectRatio: string, exclusions: st
   return suffix;
 }
 
-export function assembleTextToImagePrompt(fields: TextToImageFields): string {
+import type { BrandPreset } from './marketing';
+export type { BrandPreset };
+
+export function assembleTextToImagePrompt(fields: TextToImageFields, preset?: BrandPreset): string {
   const parts: string[] = [];
 
   // Quality tags
@@ -213,11 +216,14 @@ export function assembleTextToImagePrompt(fields: TextToImageFields): string {
   // Style strength
   if (fields.styleStrength === 'Strong') parts.push('highly stylized');
   else if (fields.styleStrength === 'Subtle') parts.push('subtle style');
-  // Moderate → nothing
 
-  // Brand voice
+  // Brand voice — use preset name as style descriptor when available
   if (fields.brandVoice && fields.brandVoice !== 'None') {
-    parts.push(fields.brandVoice);
+    if (preset) {
+      parts.push(preset.name);
+    } else {
+      parts.push(fields.brandVoice);
+    }
   }
 
   // Subject + scene

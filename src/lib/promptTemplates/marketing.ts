@@ -106,13 +106,22 @@ export const COMPLIANCE_FLAGS = [
   'No specific drug names or doses',
 ];
 
-export function assembleMarketingPrompt(fields: MarketingFields): string {
+export interface BrandPreset {
+  name: string;
+  description?: string | null;
+  tone_guidance?: string | null;
+  example_phrases?: string[] | null;
+  things_to_avoid?: string | null;
+  role_guidance?: string | null;
+}
+
+export function assembleMarketingPrompt(fields: MarketingFields, preset?: BrandPreset): string {
   const lines: string[] = [];
 
   // Opening line
   let opener = `Act as a ${fields.role || 'Copywriter'}`;
   if (fields.experience) opener += ` (${fields.experience} level)`;
-  if (fields.brandVoice) opener += ` applying the ${fields.brandVoice} brand voice`;
+  if (fields.brandVoice && fields.brandVoice !== 'None') opener += ` applying the ${fields.brandVoice} brand voice`;
   opener += '.';
   lines.push(opener);
 
@@ -125,6 +134,18 @@ export function assembleMarketingPrompt(fields: MarketingFields): string {
     if (fields.goal) lines.push(`- Goal: ${fields.goal}`);
     if (fields.keyMessage) lines.push(`- Key message: ${fields.keyMessage}`);
     if (fields.background) lines.push(`- Background: ${fields.background}`);
+  }
+
+  // BRAND VOICE block (injected when preset is provided and brandVoice is not 'None')
+  if (preset && fields.brandVoice && fields.brandVoice !== 'None') {
+    lines.push('');
+    lines.push('BRAND VOICE');
+    if (preset.tone_guidance) lines.push(`- Tone: ${preset.tone_guidance}`);
+    if (preset.role_guidance) lines.push(`- Voice persona: ${preset.role_guidance}`);
+    if (preset.example_phrases && preset.example_phrases.length > 0) {
+      lines.push(`- Example phrases: ${preset.example_phrases.map(p => `"${p}"`).join(', ')}`);
+    }
+    if (preset.things_to_avoid) lines.push(`- Avoid: ${preset.things_to_avoid}`);
   }
 
   // CONSTRAINTS
