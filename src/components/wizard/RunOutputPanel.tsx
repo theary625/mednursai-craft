@@ -27,6 +27,11 @@ function RunOutputPanel({ output, status, errorMessage, runId, onCancel, onRetry
   const [rating, setRating] = useState<'up' | 'down' | null>(null);
   const [ratingLoading, setRatingLoading] = useState(false);
 
+  // Reset rating when a new run starts
+  useEffect(() => {
+    setRating(null);
+  }, [runId]);
+
   const variations = useMemo(() => (status === 'done' ? splitVariations(output) : []), [output, status]);
   const showVariations = status === 'done' && variations.length > 1;
 
