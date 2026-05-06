@@ -32,6 +32,7 @@ import {
 interface MarketingWizardProps {
   initialFields?: MarketingFields;
   onFieldsChange?: (fields: MarketingFields) => void;
+  hidePromptPanel?: boolean;
 }
 
 // Fields that should be translated on blur
