@@ -11,6 +11,7 @@ import type { Mode } from "@/types/wizard";
 import AppSidebar from "@/components/AppSidebar";
 import TopBar from "@/components/TopBar";
 import WizardPage from "@/pages/WizardPage";
+import JoinTeamPage from "@/pages/JoinTeamPage";
 import LibraryPage from "@/pages/LibraryPage";
 import SettingsLayout from "@/pages/settings/SettingsLayout";
 import ProfileSettings from "@/pages/settings/ProfileSettings";
@@ -72,6 +73,7 @@ function AppShell() {
                 <Route path="glossary" element={<GlossarySettings />} />
                 <Route path="team" element={<TeamSettings />} />
               </Route>
+              <Route path="/join/:code" element={<JoinTeamPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
