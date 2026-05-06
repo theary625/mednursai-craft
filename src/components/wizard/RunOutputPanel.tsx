@@ -41,7 +41,7 @@ function RunOutputPanel({ output, status, errorMessage, runId, onCancel, onRetry
     const newRating = rating === value ? null : value;
     const { error } = await supabase
       .from('runs')
-      .update({ rating: newRating } as any)
+      .update({ rating: newRating })
       .eq('id', runId);
     setRatingLoading(false);
     if (error) {
