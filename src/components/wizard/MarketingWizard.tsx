@@ -24,9 +24,13 @@ import {
   COMPLIANCE_FLAGS,
 } from '@/lib/promptTemplates/marketing';
 
-export default function MarketingWizard() {
+interface MarketingWizardProps {
+  initialFields?: MarketingFields;
+}
+
+export default function MarketingWizard({ initialFields }: MarketingWizardProps) {
   const { t } = useLanguage();
-  const [fields, setFields] = useState<MarketingFields>(defaultMarketingFields);
+  const [fields, setFields] = useState<MarketingFields>(initialFields || defaultMarketingFields);
   const [customGoal, setCustomGoal] = useState('');
 
   const update = <K extends keyof MarketingFields>(key: K, value: MarketingFields[K]) => {
