@@ -22,6 +22,8 @@ import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 import { assembleMarketingPrompt } from '@/lib/promptTemplates/marketing';
 import type { LongFormWritingFields } from '@/lib/promptTemplates/longFormWriting';
 import { assembleLongFormWritingPrompt } from '@/lib/promptTemplates/longFormWriting';
+import type { TextToImageFields } from '@/lib/promptTemplates/textToImage';
+import { assembleTextToImagePrompt } from '@/lib/promptTemplates/textToImage';
 
 type SortOption = 'recently_used' | 'recently_created' | 'alphabetical' | 'most_used';
 
@@ -168,7 +170,9 @@ export default function LibraryPage() {
     }
     const fieldsJson = item.fields_json;
     const mode = item.mode || 'marketing';
-    const route = mode === 'long-form-writing' ? '/modes/long-form-writing' : '/modes/marketing';
+    const route = mode === 'long-form-writing' ? '/modes/long-form-writing'
+      : mode === 'text-to-image' ? '/modes/text-to-image'
+      : '/modes/marketing';
     navigate(route, { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
   };
 
@@ -177,6 +181,8 @@ export default function LibraryPage() {
     if (isTemplate || !text) {
       if (item.mode === 'long-form-writing') {
         text = assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields);
+      } else if (item.mode === 'text-to-image') {
+        text = assembleTextToImagePrompt(item.fields_json as TextToImageFields);
       } else {
         text = assembleMarketingPrompt(item.fields_json as MarketingFields);
       }
