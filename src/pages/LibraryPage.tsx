@@ -15,7 +15,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Search, BookOpen, Copy, Trash2, CopyPlus, ExternalLink } from 'lucide-react';
-import { MODES } from '@/types/wizard';
+
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
