@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export type RunStatus = 'idle' | 'streaming' | 'done' | 'error' | 'cancelled';
 
@@ -19,10 +20,11 @@ export function useRunPrompt(): UseRunPromptReturn {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
 
   const cancel = useCallback(() => {
+    cancelledRef.current = true;
     controllerRef.current?.abort();
-    setStatus(prev => (prev === 'streaming' ? 'cancelled' : prev));
   }, []);
 
   const reset = useCallback(() => {
@@ -30,10 +32,12 @@ export function useRunPrompt(): UseRunPromptReturn {
     setStatus('idle');
     setErrorMessage(null);
     setRunId(null);
+    cancelledRef.current = false;
   }, []);
 
   const run = useCallback(async (prompt: string, mode: string, promptId?: string | null) => {
     controllerRef.current?.abort();
+    cancelledRef.current = false;
     setOutput('');
     setErrorMessage(null);
     setRunId(null);
@@ -41,8 +45,6 @@ export function useRunPrompt(): UseRunPromptReturn {
 
     const controller = new AbortController();
     controllerRef.current = controller;
-
-    const startTime = Date.now();
 
     try {
       const resp = await fetch(
@@ -64,6 +66,14 @@ export function useRunPrompt(): UseRunPromptReturn {
           const errBody = await resp.json();
           errMsg = errBody.error || errMsg;
         } catch { /* ignore */ }
+
+        // 429 → red toast per spec
+        if (resp.status === 429) {
+          toast.error(errMsg);
+        } else if (resp.status === 402) {
+          toast.error(errMsg);
+        }
+
         setErrorMessage(errMsg);
         setStatus('error');
         return;
@@ -149,9 +159,13 @@ export function useRunPrompt(): UseRunPromptReturn {
         }
       }
 
-      setStatus('done');
+      if (cancelledRef.current) {
+        setStatus('cancelled');
+      } else {
+        setStatus('done');
+      }
 
-      // The edge function already wrote the run row server-side.
+      // The edge function wrote the run row server-side.
       // Query for the latest run to get the ID for rating updates.
       const { data: latestRun } = await supabase
         .from('runs')
@@ -164,7 +178,13 @@ export function useRunPrompt(): UseRunPromptReturn {
 
     } catch (err: any) {
       if (err.name === 'AbortError') {
-        if (status !== 'cancelled') setStatus('cancelled');
+        if (cancelledRef.current) {
+          setStatus('cancelled');
+        } else {
+          // Timeout-triggered abort
+          setErrorMessage('Response timed out — try a shorter prompt');
+          setStatus('error');
+        }
       } else {
         setErrorMessage(err.message || 'Network error — check your connection');
         setStatus('error');
