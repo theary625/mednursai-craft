@@ -8,14 +8,13 @@ import {
   COMPOSITIONS,
   COMMON_EXCLUSIONS,
   STYLE_AVOIDS,
-} from '../textToImage';
-import type { BrandPreset } from '../marketing';
   ASPECT_RATIOS,
   LIGHTING_OPTIONS,
   COLOR_PALETTES,
   QUALITY_OPTIONS,
   TARGET_TOOLS,
 } from '../textToImage';
+import type { BrandPreset } from '../marketing';
 
 describe('constant array counts', () => {
   it('has exactly 10 visual styles (incl. Other)', () => expect(VISUAL_STYLES).toHaveLength(10));
