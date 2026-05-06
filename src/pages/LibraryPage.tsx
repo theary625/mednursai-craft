@@ -306,7 +306,8 @@ export default function LibraryPage() {
             <SelectTrigger className="w-[150px]"><SelectValue placeholder="Mode" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Modes</SelectItem>
-              {MODES.map(m => <SelectItem key={m.key} value={m.key}>{t(`mode.${m.key}`)}</SelectItem>)}
+              <SelectItem value="marketing">{t('mode.marketing')}</SelectItem>
+              <SelectItem value="long-form-writing">{t('mode.longform')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={tagFilter} onValueChange={setTagFilter}>
