@@ -132,10 +132,13 @@ export type Database = {
           fields_json: Json
           id: string
           is_template: boolean
+          last_used_at: string | null
           mode: string
           output_string: string
           tags: string[] | null
           team_id: string
+          title: string | null
+          usage_count: number
         }
         Insert: {
           created_at?: string
@@ -143,10 +146,13 @@ export type Database = {
           fields_json?: Json
           id?: string
           is_template?: boolean
+          last_used_at?: string | null
           mode: string
           output_string?: string
           tags?: string[] | null
           team_id: string
+          title?: string | null
+          usage_count?: number
         }
         Update: {
           created_at?: string
@@ -154,10 +160,13 @@ export type Database = {
           fields_json?: Json
           id?: string
           is_template?: boolean
+          last_used_at?: string | null
           mode?: string
           output_string?: string
           tags?: string[] | null
           team_id?: string
+          title?: string | null
+          usage_count?: number
         }
         Relationships: [
           {
@@ -251,6 +260,39 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      templates: {
+        Row: {
+          created_at: string
+          description: string | null
+          fields_json: Json
+          id: string
+          is_official: boolean
+          mode: string
+          tags: string[] | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          fields_json?: Json
+          id?: string
+          is_official?: boolean
+          mode: string
+          tags?: string[] | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          fields_json?: Json
+          id?: string
+          is_official?: boolean
+          mode?: string
+          tags?: string[] | null
+          title?: string
         }
         Relationships: []
       }
