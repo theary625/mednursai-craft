@@ -56,6 +56,7 @@ function AppShell() {
             <Routes>
               <Route path="/" element={<WizardPage mode={currentMode} />} />
               <Route path="/modes/marketing" element={<MarketingPage />} />
+              <Route path="/modes/long-form-writing" element={<LongFormWritingPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
