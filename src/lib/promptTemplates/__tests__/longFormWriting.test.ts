@@ -114,4 +114,25 @@ describe('assembleLongFormWritingPrompt', () => {
     expect(result).toContain('• Why does Y matter?');
     expect(result).toContain('• How to do Z?');
   });
+
+  it('injects BRAND VOICE block with preset', () => {
+    const fields: LongFormWritingFields = {
+      ...defaultLongFormWritingFields,
+      brandVoice: 'Professional',
+      topic: 'Test',
+    };
+    const result = assembleLongFormWritingPrompt(fields, testPreset);
+    expect(result).toContain('BRAND VOICE');
+    expect(result).toContain('Authoritative yet empathetic');
+  });
+
+  it('omits BRAND VOICE when brandVoice is empty', () => {
+    const fields: LongFormWritingFields = {
+      ...defaultLongFormWritingFields,
+      brandVoice: '',
+      topic: 'Test',
+    };
+    const result = assembleLongFormWritingPrompt(fields, testPreset);
+    expect(result).not.toContain('BRAND VOICE');
+  });
 });
