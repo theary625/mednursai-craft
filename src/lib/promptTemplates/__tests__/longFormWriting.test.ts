@@ -4,6 +4,15 @@ import {
   defaultLongFormWritingFields,
   type LongFormWritingFields,
 } from '../longFormWriting';
+import type { BrandPreset } from '../marketing';
+
+const testPreset: BrandPreset = {
+  name: 'Professional',
+  tone_guidance: 'Authoritative yet empathetic',
+  example_phrases: ['evidence-based practice'],
+  things_to_avoid: 'Slang',
+  role_guidance: 'Senior clinical educator',
+};
 
 describe('assembleLongFormWritingPrompt', () => {
   it('produces a sane prompt from default fields with no broken lines', () => {
