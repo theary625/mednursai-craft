@@ -8,6 +8,8 @@ import {
   COMPOSITIONS,
   COMMON_EXCLUSIONS,
   STYLE_AVOIDS,
+} from '../textToImage';
+import type { BrandPreset } from '../marketing';
   ASPECT_RATIOS,
   LIGHTING_OPTIONS,
   COLOR_PALETTES,
