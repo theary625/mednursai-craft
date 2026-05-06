@@ -5,20 +5,31 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Copy, ExternalLink, Save, X } from 'lucide-react';
+import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 
 interface Props {
-  prompt: string;
+  englishPrompt: string;
+  khmerPrompt: string;
   fields: MarketingFields;
+  translationUnavailable: boolean;
+  hasPolishedContent: boolean;
 }
 
-export default function MarketingPromptPanel({ prompt, fields }: Props) {
+export default function MarketingPromptPanel({
+  englishPrompt,
+  khmerPrompt,
+  fields,
+  translationUnavailable,
+  hasPolishedContent,
+}: Props) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
@@ -26,24 +37,33 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
   const [saveTitle, setSaveTitle] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [saveTags, setSaveTags] = useState<string[]>([]);
+  const [useRawInput, setUseRawInput] = useState(false);
+  const [editedEnglish, setEditedEnglish] = useState<string | null>(null);
+
+  // The active English prompt: edited > polished > raw
+  const activeEnglish = editedEnglish !== null ? editedEnglish : (useRawInput ? khmerPrompt : englishPrompt);
 
   const stats = useMemo(() => {
-    const chars = prompt.length;
-    const words = prompt.trim() ? prompt.trim().split(/\s+/).length : 0;
+    const chars = activeEnglish.length;
+    const words = activeEnglish.trim() ? activeEnglish.trim().split(/\s+/).length : 0;
     return { chars, words };
-  }, [prompt]);
+  }, [activeEnglish]);
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(prompt);
+    navigator.clipboard.writeText(activeEnglish);
     toast.success('Copied to clipboard!');
   };
 
   const openInChatGPT = () => {
-    window.open(`https://chat.openai.com/?prompt=${encodeURIComponent(prompt)}`, '_blank');
+    window.open(`https://chat.openai.com/?prompt=${encodeURIComponent(activeEnglish)}`, '_blank');
   };
 
   const openInClaude = () => {
-    window.open(`https://claude.ai/new?q=${encodeURIComponent(prompt)}`, '_blank');
+    window.open(`https://claude.ai/new?q=${encodeURIComponent(activeEnglish)}`, '_blank');
+  };
+
+  const resetToAuto = () => {
+    setEditedEnglish(null);
   };
 
   const openSaveDialog = () => {
@@ -66,7 +86,7 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
   };
 
   const handleSave = async () => {
-    if (!user || !prompt.trim()) return;
+    if (!user || !activeEnglish.trim()) return;
     setSaving(true);
     try {
       const { data: profile } = await supabase
@@ -87,7 +107,7 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
         created_by: user.id,
         mode: 'marketing',
         fields_json: fields as any,
-        output_string: prompt,
+        output_string: activeEnglish,
         title,
         tags: saveTags.length > 0 ? saveTags : ['marketing'],
       });
@@ -104,10 +124,20 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
 
   const isEmpty = !fields.topic && !fields.audience;
 
+  // Check if bilingual content differs (i.e. translation happened)
+  const showBilingual = hasPolishedContent && englishPrompt !== khmerPrompt;
+
   return (
     <>
       <div className="rounded-lg border bg-card p-4 space-y-3">
-        <h3 className="font-semibold text-sm text-primary">{t('prompt.generated')}</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-sm text-primary">{t('prompt.generated')}</h3>
+          {translationUnavailable && (
+            <Badge variant="outline" className="text-xs gap-1 text-amber-500 border-amber-500/50">
+              <AlertTriangle className="w-3 h-3" /> Translation unavailable
+            </Badge>
+          )}
+        </div>
 
         {isEmpty ? (
           <p className="text-sm text-muted-foreground py-8 text-center">{t('prompt.empty')}</p>
@@ -117,9 +147,46 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
               {stats.words} words · {stats.chars} characters
             </div>
 
-            <div className="bg-muted/50 rounded-md p-3 max-h-[50vh] overflow-y-auto">
-              <pre className="text-sm whitespace-pre-wrap font-mono leading-relaxed">{prompt}</pre>
+            {/* Toggle row */}
+            {showBilingual && (
+              <div className="flex items-center gap-2 text-xs">
+                <Switch
+                  checked={useRawInput}
+                  onCheckedChange={(v) => {
+                    setUseRawInput(v);
+                    setEditedEnglish(null);
+                  }}
+                />
+                <span className="text-muted-foreground">Use raw input instead of polished</span>
+              </div>
+            )}
+
+            {/* English section — editable */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-muted-foreground">English (used by the AI)</p>
+                {editedEnglish !== null && (
+                  <Button size="sm" variant="ghost" className="h-6 text-xs gap-1" onClick={resetToAuto}>
+                    <RotateCcw className="w-3 h-3" /> Reset to auto
+                  </Button>
+                )}
+              </div>
+              <Textarea
+                value={activeEnglish}
+                onChange={e => setEditedEnglish(e.target.value)}
+                className="min-h-[120px] max-h-[40vh] text-sm font-mono leading-relaxed bg-muted/50"
+              />
             </div>
+
+            {/* Khmer section */}
+            {showBilingual && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Khmer (សម្រាប់អ្នក)</p>
+                <div className="bg-muted/50 rounded-md p-3 max-h-[30vh] overflow-y-auto">
+                  <pre className="text-sm whitespace-pre-wrap font-khmer leading-relaxed">{khmerPrompt}</pre>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={copyToClipboard}>
@@ -139,7 +206,7 @@ export default function MarketingPromptPanel({ prompt, fields }: Props) {
         )}
       </div>
 
-      {/* Save dialog with title + tags */}
+      {/* Save dialog */}
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
