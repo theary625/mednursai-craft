@@ -20,6 +20,8 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 import { assembleMarketingPrompt } from '@/lib/promptTemplates/marketing';
+import type { LongFormWritingFields } from '@/lib/promptTemplates/longFormWriting';
+import { assembleLongFormWritingPrompt } from '@/lib/promptTemplates/longFormWriting';
 
 type SortOption = 'recently_used' | 'recently_created' | 'alphabetical' | 'most_used';
 
