@@ -58,6 +58,7 @@ export type Database = {
           english_translation: string
           id: string
           khmer_term: string
+          never_translate: boolean
           team_id: string
         }
         Insert: {
@@ -65,6 +66,7 @@ export type Database = {
           english_translation: string
           id?: string
           khmer_term: string
+          never_translate?: boolean
           team_id: string
         }
         Update: {
@@ -72,6 +74,7 @@ export type Database = {
           english_translation?: string
           id?: string
           khmer_term?: string
+          never_translate?: boolean
           team_id?: string
         }
         Relationships: [
