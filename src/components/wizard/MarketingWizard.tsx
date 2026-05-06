@@ -447,16 +447,18 @@ export default function MarketingWizard({ initialFields, onFieldsChange, hidePro
         </Panel>
       </div>
 
-      {/* Right column — generated prompt */}
-      <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
-        <MarketingPromptPanel
-          englishPrompt={englishPrompt}
-          khmerPrompt={khmerPrompt}
-          fields={fields}
-          translationUnavailable={unavailable}
-          hasPolishedContent={Object.keys(polished).length > 0}
-        />
-      </div>
+      {/* Right column — generated prompt (hidden when parent provides its own) */}
+      {!hidePromptPanel && (
+        <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
+          <MarketingPromptPanel
+            englishPrompt={englishPrompt}
+            khmerPrompt={khmerPrompt}
+            fields={fields}
+            translationUnavailable={unavailable}
+            hasPolishedContent={Object.keys(polished).length > 0}
+          />
+        </div>
+      )}
     </div>
   );
 }
