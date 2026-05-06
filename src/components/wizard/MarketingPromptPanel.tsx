@@ -41,6 +41,7 @@ export default function MarketingPromptPanel({
   const [saveTags, setSaveTags] = useState<string[]>([]);
   const [useRawInput, setUseRawInput] = useState(false);
   const [editedEnglish, setEditedEnglish] = useState<string | null>(null);
+  const runner = useRunPrompt();
 
   // The active English prompt: edited > polished > raw
   const activeEnglish = editedEnglish !== null ? editedEnglish : (useRawInput ? khmerPrompt : englishPrompt);
