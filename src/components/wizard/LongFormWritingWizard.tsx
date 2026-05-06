@@ -32,6 +32,8 @@ import {
 
 interface Props {
   initialFields?: LongFormWritingFields;
+  onFieldsChange?: (fields: LongFormWritingFields) => void;
+  hidePromptPanel?: boolean;
 }
 
 const TRANSLATABLE_FIELDS: (keyof LongFormWritingFields)[] = [
@@ -40,10 +42,23 @@ const TRANSLATABLE_FIELDS: (keyof LongFormWritingFields)[] = [
 
 type PolishedMap = Partial<Record<string, string>>;
 
-export default function LongFormWritingWizard({ initialFields }: Props) {
+export default function LongFormWritingWizard({ initialFields, onFieldsChange, hidePromptPanel }: Props) {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const [fields, setFields] = useState<LongFormWritingFields>(initialFields || defaultLongFormWritingFields);
+  const [fields, setFieldsInternal] = useState<LongFormWritingFields>(initialFields || defaultLongFormWritingFields);
+  
+  const setFields = useCallback((updater: LongFormWritingFields | ((prev: LongFormWritingFields) => LongFormWritingFields)) => {
+    setFieldsInternal(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      onFieldsChange?.(next);
+      return next;
+    });
+  }, [onFieldsChange]);
+
+  useEffect(() => {
+    if (initialFields) setFieldsInternal(initialFields);
+  }, [initialFields]);
+
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
 
@@ -420,16 +435,17 @@ export default function LongFormWritingWizard({ initialFields }: Props) {
         </Panel>
       </div>
 
-      {/* Right column — generated prompt */}
-      <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
-        <LongFormWritingPromptPanel
-          englishPrompt={englishPrompt}
-          khmerPrompt={khmerPrompt}
-          fields={fields}
-          translationUnavailable={unavailable}
-          hasPolishedContent={Object.keys(polished).length > 0}
-        />
-      </div>
+      {!hidePromptPanel && (
+        <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
+          <LongFormWritingPromptPanel
+            englishPrompt={englishPrompt}
+            khmerPrompt={khmerPrompt}
+            fields={fields}
+            translationUnavailable={unavailable}
+            hasPolishedContent={Object.keys(polished).length > 0}
+          />
+        </div>
+      )}
     </div>
   );
 }

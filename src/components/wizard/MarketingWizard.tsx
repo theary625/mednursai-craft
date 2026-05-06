@@ -31,6 +31,8 @@ import {
 
 interface MarketingWizardProps {
   initialFields?: MarketingFields;
+  onFieldsChange?: (fields: MarketingFields) => void;
+  hidePromptPanel?: boolean;
 }
 
 // Fields that should be translated on blur
@@ -41,10 +43,26 @@ const TRANSLATABLE_FIELDS: (keyof MarketingFields)[] = [
 // Polished values map: fieldKey -> polished English string
 type PolishedMap = Partial<Record<string, string>>;
 
-export default function MarketingWizard({ initialFields }: MarketingWizardProps) {
+export default function MarketingWizard({ initialFields, onFieldsChange, hidePromptPanel }: MarketingWizardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const [fields, setFields] = useState<MarketingFields>(initialFields || defaultMarketingFields);
+  const [fields, setFieldsInternal] = useState<MarketingFields>(initialFields || defaultMarketingFields);
+  
+  // Sync with parent when fields change
+  const setFields = useCallback((updater: MarketingFields | ((prev: MarketingFields) => MarketingFields)) => {
+    setFieldsInternal(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      onFieldsChange?.(next);
+      return next;
+    });
+  }, [onFieldsChange]);
+
+  // Sync from parent when initialFields changes (e.g. chat extraction)
+  useEffect(() => {
+    if (initialFields) {
+      setFieldsInternal(initialFields);
+    }
+  }, [initialFields]);
   const [customGoal, setCustomGoal] = useState('');
   const [polished, setPolished] = useState<PolishedMap>({});
   const [glossary, setGlossary] = useState<any[]>([]);
@@ -429,16 +447,18 @@ export default function MarketingWizard({ initialFields }: MarketingWizardProps)
         </Panel>
       </div>
 
-      {/* Right column — generated prompt */}
-      <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
-        <MarketingPromptPanel
-          englishPrompt={englishPrompt}
-          khmerPrompt={khmerPrompt}
-          fields={fields}
-          translationUnavailable={unavailable}
-          hasPolishedContent={Object.keys(polished).length > 0}
-        />
-      </div>
+      {/* Right column — generated prompt (hidden when parent provides its own) */}
+      {!hidePromptPanel && (
+        <div className="lg:w-[40%] lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto">
+          <MarketingPromptPanel
+            englishPrompt={englishPrompt}
+            khmerPrompt={khmerPrompt}
+            fields={fields}
+            translationUnavailable={unavailable}
+            hasPolishedContent={Object.keys(polished).length > 0}
+          />
+        </div>
+      )}
     </div>
   );
 }
