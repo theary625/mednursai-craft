@@ -11,7 +11,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle, Play } from 'lucide-react';
+import RunOutputPanel from '@/components/wizard/RunOutputPanel';
+import { useRunPrompt } from '@/hooks/useRunPrompt';
 import { useState, useMemo } from 'react';
 import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 
