@@ -182,7 +182,10 @@ export default function TextToImageWizard({ initialFields }: Props) {
             <Select value={fields.brandVoice} onValueChange={v => update('brandVoice', v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {BRAND_VOICES.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                <SelectItem value="None">None</SelectItem>
+                {brandPresets.map(p => (
+                  <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
