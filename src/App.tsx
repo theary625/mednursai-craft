@@ -15,6 +15,7 @@ import LibraryPage from "@/pages/LibraryPage";
 import SettingsPage from "@/pages/SettingsPage";
 import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/NotFound";
+import MarketingPage from "@/pages/modes/Marketing";
 
 const queryClient = new QueryClient();
 
@@ -35,7 +36,11 @@ function AppShell() {
 
   const handleModeChange = (mode: Mode) => {
     setCurrentMode(mode);
-    navigate("/");
+    if (mode === 'marketing') {
+      navigate("/modes/marketing");
+    } else {
+      navigate("/");
+    }
   };
 
   return (
@@ -47,6 +52,7 @@ function AppShell() {
           <main className="flex-1 overflow-hidden">
             <Routes>
               <Route path="/" element={<WizardPage mode={currentMode} />} />
+              <Route path="/modes/marketing" element={<MarketingPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
