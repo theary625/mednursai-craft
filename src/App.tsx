@@ -16,6 +16,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/NotFound";
 import MarketingPage from "@/pages/modes/Marketing";
+import LongFormWritingPage from "@/pages/modes/LongFormWriting";
 
 const queryClient = new QueryClient();
 
