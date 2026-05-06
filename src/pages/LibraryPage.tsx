@@ -22,6 +22,8 @@ import type { MarketingFields } from '@/lib/promptTemplates/marketing';
 import { assembleMarketingPrompt } from '@/lib/promptTemplates/marketing';
 import type { LongFormWritingFields } from '@/lib/promptTemplates/longFormWriting';
 import { assembleLongFormWritingPrompt } from '@/lib/promptTemplates/longFormWriting';
+import type { TextToImageFields } from '@/lib/promptTemplates/textToImage';
+import { assembleTextToImagePrompt } from '@/lib/promptTemplates/textToImage';
 
 type SortOption = 'recently_used' | 'recently_created' | 'alphabetical' | 'most_used';
 
@@ -168,7 +170,9 @@ export default function LibraryPage() {
     }
     const fieldsJson = item.fields_json;
     const mode = item.mode || 'marketing';
-    const route = mode === 'long-form-writing' ? '/modes/long-form-writing' : '/modes/marketing';
+    const route = mode === 'long-form-writing' ? '/modes/long-form-writing'
+      : mode === 'text-to-image' ? '/modes/text-to-image'
+      : '/modes/marketing';
     navigate(route, { state: { loadFields: fieldsJson, sourceId: isTemplate ? undefined : item.id } });
   };
 
@@ -177,6 +181,8 @@ export default function LibraryPage() {
     if (isTemplate || !text) {
       if (item.mode === 'long-form-writing') {
         text = assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields);
+      } else if (item.mode === 'text-to-image') {
+        text = assembleTextToImagePrompt(item.fields_json as TextToImageFields);
       } else {
         text = assembleMarketingPrompt(item.fields_json as MarketingFields);
       }
@@ -208,6 +214,8 @@ export default function LibraryPage() {
             className={`text-xs ${
               item.mode === 'long-form-writing'
                 ? 'bg-violet-500/10 text-violet-500'
+                : item.mode === 'text-to-image'
+                ? 'bg-emerald-500/10 text-emerald-500'
                 : 'bg-primary/10 text-primary'
             }`}
           >
@@ -224,6 +232,8 @@ export default function LibraryPage() {
           {isTemplate
             ? item.description || (item.mode === 'long-form-writing'
               ? assembleLongFormWritingPrompt(item.fields_json as LongFormWritingFields).slice(0, 120)
+              : item.mode === 'text-to-image'
+              ? assembleTextToImagePrompt(item.fields_json as TextToImageFields).slice(0, 120)
               : assembleMarketingPrompt(item.fields_json as MarketingFields).slice(0, 120))
             : (item.output_string || '').slice(0, 120)
           }
@@ -308,6 +318,7 @@ export default function LibraryPage() {
               <SelectItem value="all">All Modes</SelectItem>
               <SelectItem value="marketing">{t('mode.marketing')}</SelectItem>
               <SelectItem value="long-form-writing">{t('mode.longform')}</SelectItem>
+              <SelectItem value="text-to-image">{t('mode.text-to-image')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={tagFilter} onValueChange={setTagFilter}>

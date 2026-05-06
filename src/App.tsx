@@ -17,6 +17,7 @@ import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/NotFound";
 import MarketingPage from "@/pages/modes/Marketing";
 import LongFormWritingPage from "@/pages/modes/LongFormWriting";
+import TextToImagePage from "@/pages/modes/TextToImage";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,8 @@ function AppShell() {
       navigate("/modes/marketing");
     } else if (mode === 'longform') {
       navigate("/modes/long-form-writing");
+    } else if (mode === 'text-to-image') {
+      navigate("/modes/text-to-image");
     } else {
       navigate("/");
     }
@@ -57,6 +60,7 @@ function AppShell() {
               <Route path="/" element={<WizardPage mode={currentMode} />} />
               <Route path="/modes/marketing" element={<MarketingPage />} />
               <Route path="/modes/long-form-writing" element={<LongFormWritingPage />} />
+              <Route path="/modes/text-to-image" element={<TextToImagePage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
