@@ -8,10 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Pencil, Check, X } from 'lucide-react';
 
 export default function SettingsPage() {
   const { t } = useLanguage();
@@ -76,7 +78,7 @@ export default function SettingsPage() {
   });
 
   // Add glossary entry
-  const [newGlossary, setNewGlossary] = useState({ khmer_term: '', english_translation: '' });
+  const [newGlossary, setNewGlossary] = useState({ khmer_term: '', english_translation: '', never_translate: false });
   const addGlossaryEntry = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from('glossary').insert({ ...newGlossary, team_id: teamId! });
@@ -84,8 +86,31 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['glossary'] });
-      setNewGlossary({ khmer_term: '', english_translation: '' });
+      setNewGlossary({ khmer_term: '', english_translation: '', never_translate: false });
       toast.success('Entry added');
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  // Edit glossary entry
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRow, setEditRow] = useState({ khmer_term: '', english_translation: '', never_translate: false });
+
+  const startEdit = (g: typeof glossary[0]) => {
+    setEditingId(g.id);
+    setEditRow({ khmer_term: g.khmer_term, english_translation: g.english_translation, never_translate: g.never_translate });
+  };
+
+  const updateGlossaryEntry = useMutation({
+    mutationFn: async () => {
+      if (!editingId) return;
+      const { error } = await supabase.from('glossary').update(editRow).eq('id', editingId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['glossary'] });
+      setEditingId(null);
+      toast.success('Entry updated');
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -153,12 +178,23 @@ export default function SettingsPage() {
         <TabsContent value="glossary" className="space-y-4 mt-4">
           <Card>
             <CardHeader><CardTitle className="text-sm">Add Glossary Entry</CardTitle></CardHeader>
-            <CardContent className="flex gap-2">
-              <Input placeholder="ខ្មែរ (Khmer)" className="font-khmer" value={newGlossary.khmer_term} onChange={e => setNewGlossary(g => ({ ...g, khmer_term: e.target.value }))} />
-              <Input placeholder="English" value={newGlossary.english_translation} onChange={e => setNewGlossary(g => ({ ...g, english_translation: e.target.value }))} />
-              <Button onClick={() => addGlossaryEntry.mutate()} disabled={!newGlossary.khmer_term || !newGlossary.english_translation} size="sm">
-                <Plus className="w-3 h-3" />
-              </Button>
+            <CardContent className="space-y-3">
+              <div className="flex gap-2">
+                <Input placeholder="ខ្មែរ (Khmer)" className="font-khmer" value={newGlossary.khmer_term} onChange={e => setNewGlossary(g => ({ ...g, khmer_term: e.target.value }))} />
+                <Input placeholder="English" value={newGlossary.english_translation} onChange={e => setNewGlossary(g => ({ ...g, english_translation: e.target.value }))} />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={newGlossary.never_translate}
+                    onCheckedChange={v => setNewGlossary(g => ({ ...g, never_translate: v }))}
+                  />
+                  <Label className="text-xs text-muted-foreground">Never translate (preserve exactly)</Label>
+                </div>
+                <Button onClick={() => addGlossaryEntry.mutate()} disabled={!newGlossary.khmer_term || !newGlossary.english_translation} size="sm">
+                  <Plus className="w-3 h-3 mr-1" /> Add
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
@@ -167,19 +203,67 @@ export default function SettingsPage() {
               <TableRow>
                 <TableHead className="font-khmer">ខ្មែរ</TableHead>
                 <TableHead>English</TableHead>
-                <TableHead className="w-10"></TableHead>
+                <TableHead className="w-24">Protect</TableHead>
+                <TableHead className="w-20"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {glossary.map(g => (
                 <TableRow key={g.id}>
-                  <TableCell className="font-khmer">{g.khmer_term}</TableCell>
-                  <TableCell>{g.english_translation}</TableCell>
-                  <TableCell>
-                    <Button size="icon" variant="ghost" onClick={() => deleteGlossaryEntry.mutate(g.id)}>
-                      <Trash2 className="w-3 h-3 text-destructive" />
-                    </Button>
-                  </TableCell>
+                  {editingId === g.id ? (
+                    <>
+                      <TableCell>
+                        <Input
+                          className="font-khmer h-8 text-sm"
+                          value={editRow.khmer_term}
+                          onChange={e => setEditRow(r => ({ ...r, khmer_term: e.target.value }))}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          className="h-8 text-sm"
+                          value={editRow.english_translation}
+                          onChange={e => setEditRow(r => ({ ...r, english_translation: e.target.value }))}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Switch
+                          checked={editRow.never_translate}
+                          onCheckedChange={v => setEditRow(r => ({ ...r, never_translate: v }))}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => updateGlossaryEntry.mutate()}>
+                            <Check className="w-3 h-3 text-primary" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingId(null)}>
+                            <X className="w-3 h-3 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </>
+                  ) : (
+                    <>
+                      <TableCell className="font-khmer">{g.khmer_term}</TableCell>
+                      <TableCell>{g.english_translation}</TableCell>
+                      <TableCell>
+                        {g.never_translate && (
+                          <Badge variant="secondary" className="text-[10px]">🔒 Keep</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(g)}>
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => deleteGlossaryEntry.mutate(g.id)}>
+                            <Trash2 className="w-3 h-3 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
