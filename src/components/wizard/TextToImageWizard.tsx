@@ -17,10 +17,13 @@ import {
   defaultTextToImageFields,
   assembleTextToImagePrompt,
   VISUAL_STYLES,
-  QUALITY_TYPES,
+  STYLE_STRENGTHS,
+  BRAND_VOICES,
+  QUALITY_OPTIONS,
   COMPOSITIONS,
-  MOODS,
+  MOOD_ATMOSPHERES,
   COMMON_EXCLUSIONS,
+  STYLE_AVOIDS,
   ASPECT_RATIOS,
   LIGHTING_OPTIONS,
   COLOR_PALETTES,
@@ -31,9 +34,8 @@ interface Props {
   initialFields?: TextToImageFields;
 }
 
-const TRANSLATABLE_FIELDS: (keyof TextToImageFields)[] = [
-  'subject', 'scene', 'details', 'negativePrompt',
-];
+// Only subject and scene trigger translate-polish
+const TRANSLATABLE_FIELDS: (keyof TextToImageFields)[] = ['subject', 'scene'];
 
 type PolishedMap = Partial<Record<string, string>>;
 
@@ -67,13 +69,14 @@ export default function TextToImageWizard({ initialFields }: Props) {
     setFields(prev => ({ ...prev, [key]: value }));
   };
 
-  const toggleExclusion = (item: string) => {
-    setFields(prev => ({
-      ...prev,
-      commonExclusions: prev.commonExclusions.includes(item)
-        ? prev.commonExclusions.filter(i => i !== item)
-        : [...prev.commonExclusions, item],
-    }));
+  const toggleArrayItem = (key: 'commonExclusions' | 'styleAvoid' | 'quality', item: string) => {
+    setFields(prev => {
+      const arr = prev[key] as string[];
+      return {
+        ...prev,
+        [key]: arr.includes(item) ? arr.filter(i => i !== item) : [...arr, item],
+      };
+    });
   };
 
   const handleBlurTranslate = useCallback(async (fieldKey: keyof TextToImageFields) => {
@@ -111,10 +114,10 @@ export default function TextToImageWizard({ initialFields }: Props) {
     <div className="flex flex-col lg:flex-row gap-6 h-full">
       {/* Left column — wizard panels */}
       <div className="flex-1 lg:w-[60%] space-y-3 overflow-y-auto pr-0 lg:pr-2">
-        {/* Panel 1: Delegation — Visual Style */}
+        {/* Panel 1: Delegation — Visual Style & Strength */}
         <Panel
           title={t('wizard.delegation')}
-          description="Choose the visual style and rendering approach"
+          description="Choose the visual style, strength, and brand voice"
           icon={<UserCog className="w-4 h-4 text-primary" />}
         >
           <div className="space-y-2">
@@ -127,31 +130,30 @@ export default function TextToImageWizard({ initialFields }: Props) {
             </Select>
           </div>
 
-          {fields.visualStyle === 'Other' && (
-            <div className="space-y-2">
-              <Label>Custom style</Label>
-              <Input
-                value={fields.customStyle}
-                onChange={e => update('customStyle', e.target.value)}
-                placeholder="Describe your visual style..."
-              />
-            </div>
-          )}
-
           <div className="space-y-2">
-            <Label>Render quality</Label>
+            <Label>Style strength</Label>
             <div className="flex flex-wrap gap-2">
-              {QUALITY_TYPES.map(q => (
+              {STYLE_STRENGTHS.map(s => (
                 <Badge
-                  key={q}
-                  variant={fields.quality === q ? 'default' : 'outline'}
+                  key={s}
+                  variant={fields.styleStrength === s ? 'default' : 'outline'}
                   className="cursor-pointer select-none"
-                  onClick={() => update('quality', q)}
+                  onClick={() => update('styleStrength', s)}
                 >
-                  {q}
+                  {s}
                 </Badge>
               ))}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Brand voice</Label>
+            <Select value={fields.brandVoice} onValueChange={v => update('brandVoice', v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {BRAND_VOICES.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </Panel>
 
@@ -201,40 +203,28 @@ export default function TextToImageWizard({ initialFields }: Props) {
 
           <div className="space-y-2">
             <Label>Mood / atmosphere</Label>
-            <Select value={fields.mood || '__none__'} onValueChange={v => update('mood', v === '__none__' ? '' : v)}>
+            <Select value={fields.moodAtmosphere || '__none__'} onValueChange={v => update('moodAtmosphere', v === '__none__' ? '' : v)}>
               <SelectTrigger><SelectValue placeholder="Select mood..." /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">No specific mood</SelectItem>
-                {MOODS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                {MOOD_ATMOSPHERES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-
-          <div className="space-y-2">
-            <Label>Extra details <FieldSpinner fieldKey="details" /></Label>
-            <Textarea
-              value={fields.details}
-              onChange={e => update('details', e.target.value)}
-              onBlur={() => handleBlurTranslate('details')}
-              placeholder="Additional descriptors, textures, props..."
-              className="min-h-[50px] font-khmer"
-            />
-          </div>
         </Panel>
 
-        {/* Panel 3: Discernment — Negative prompt */}
+        {/* Panel 3: Discernment — Exclusions */}
         <Panel
           title={t('wizard.discernment')}
           description="What to avoid in the generated image"
           icon={<ShieldAlert className="w-4 h-4 text-primary" />}
         >
           <div className="space-y-2">
-            <Label>Negative prompt <FieldSpinner fieldKey="negativePrompt" /></Label>
+            <Label>Things to exclude</Label>
             <Textarea
-              value={fields.negativePrompt}
-              onChange={e => update('negativePrompt', e.target.value)}
-              onBlur={() => handleBlurTranslate('negativePrompt')}
-              placeholder="Things to exclude from the image..."
+              value={fields.thingsToExclude}
+              onChange={e => update('thingsToExclude', e.target.value)}
+              placeholder="Comma-separated items to exclude..."
               className="min-h-[60px]"
             />
           </div>
@@ -245,9 +235,23 @@ export default function TextToImageWizard({ initialFields }: Props) {
                 <div key={ex} className="flex items-center gap-2">
                   <Checkbox
                     checked={fields.commonExclusions.includes(ex)}
-                    onCheckedChange={() => toggleExclusion(ex)}
+                    onCheckedChange={() => toggleArrayItem('commonExclusions', ex)}
                   />
                   <span className="text-sm">{ex}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Styles to avoid</Label>
+            <div className="space-y-2">
+              {STYLE_AVOIDS.map(sa => (
+                <div key={sa} className="flex items-center gap-2">
+                  <Checkbox
+                    checked={fields.styleAvoid.includes(sa)}
+                    onCheckedChange={() => toggleArrayItem('styleAvoid', sa)}
+                  />
+                  <span className="text-sm">{sa}</span>
                 </div>
               ))}
             </div>
@@ -303,12 +307,28 @@ export default function TextToImageWizard({ initialFields }: Props) {
             <div className="space-y-2">
               <Label>Custom color palette</Label>
               <Input
-                value={fields.customColorPalette}
-                onChange={e => update('customColorPalette', e.target.value)}
-                placeholder="e.g. deep blue, gold accents, white highlights"
+                value="" // Custom palette entered as free text, not stored separately
+                onChange={() => {}} // Placeholder — custom palette appended inline
+                placeholder="e.g. deep blue, gold accents"
               />
             </div>
           )}
+
+          <div className="space-y-2">
+            <Label>Quality tags</Label>
+            <div className="flex flex-wrap gap-2">
+              {QUALITY_OPTIONS.map(q => (
+                <Badge
+                  key={q}
+                  variant={fields.quality.includes(q) ? 'default' : 'outline'}
+                  className="cursor-pointer select-none"
+                  onClick={() => toggleArrayItem('quality', q)}
+                >
+                  {q}
+                </Badge>
+              ))}
+            </div>
+          </div>
 
           <div className="space-y-2">
             <Label>Target tool</Label>

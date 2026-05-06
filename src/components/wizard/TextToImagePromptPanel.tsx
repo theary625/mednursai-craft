@@ -11,11 +11,14 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle, Play, Download, Loader2, ImageIcon } from 'lucide-react';
-import { useGenerateImage } from '@/hooks/useGenerateImage';
+import { Copy, ExternalLink, Save, X, RotateCcw, AlertTriangle, ImageIcon } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import type { TextToImageFields } from '@/lib/promptTemplates/textToImage';
-import { getToolHelperText, getAspectRatioCss } from '@/lib/promptTemplates/textToImage';
+import { getToolHelperText, getAspectRatioCss, getToolUrl, ASPECT_RATIOS } from '@/lib/promptTemplates/textToImage';
+
+const ASPECT_RATIOS_LABEL_MAP: Record<string, string> = Object.fromEntries(
+  ASPECT_RATIOS.map(a => [a.value, a.label])
+);
 
 interface Props {
   englishPrompt: string;
@@ -41,7 +44,6 @@ export default function TextToImagePromptPanel({
   const [saveTags, setSaveTags] = useState<string[]>([]);
   const [useRawInput, setUseRawInput] = useState(false);
   const [editedEnglish, setEditedEnglish] = useState<string | null>(null);
-  const imageGen = useGenerateImage();
 
   const activeEnglish = editedEnglish !== null ? editedEnglish : (useRawInput ? khmerPrompt : englishPrompt);
 
@@ -58,6 +60,25 @@ export default function TextToImagePromptPanel({
 
   const resetToAuto = () => {
     setEditedEnglish(null);
+  };
+
+  const handleOpenInTool = () => {
+    const { url, copyFirst } = getToolUrl(fields.targetTool, activeEnglish);
+    if (copyFirst) {
+      navigator.clipboard.writeText(activeEnglish);
+      if (fields.targetTool === 'Imagen') {
+        toast.success('Copied — paste into Google AI Studio');
+      } else if (fields.targetTool === 'Ideogram') {
+        toast.success('Copied — paste into Ideogram');
+      } else if (fields.targetTool === 'Flux') {
+        toast.success('Copied — paste into Flux');
+      } else {
+        toast.success('Copied. Paste into your image tool.');
+      }
+    }
+    if (url) {
+      window.open(url, '_blank', 'noopener');
+    }
   };
 
   const openSaveDialog = () => {
@@ -116,20 +137,11 @@ export default function TextToImagePromptPanel({
     }
   };
 
-  const downloadImage = () => {
-    if (!imageGen.imageUrl) return;
-    const link = document.createElement('a');
-    link.href = imageGen.imageUrl;
-    link.download = `mednurse-image-${Date.now()}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   const isEmpty = !fields.subject;
   const showBilingual = hasPolishedContent && englishPrompt !== khmerPrompt;
   const aspectRatioCss = getAspectRatioCss(fields.aspectRatio);
   const toolHelper = getToolHelperText(fields.targetTool);
+  const toolLabel = fields.targetTool === 'Generic' ? 'Tool' : fields.targetTool;
 
   return (
     <>
@@ -153,47 +165,14 @@ export default function TextToImagePromptPanel({
                 className="rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted/30 flex items-center justify-center overflow-hidden"
                 style={{ aspectRatio: aspectRatioCss }}
               >
-                {imageGen.status === 'generating' ? (
-                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <Loader2 className="w-8 h-8 animate-spin" />
-                    <span className="text-xs">Generating image...</span>
-                  </div>
-                ) : imageGen.status === 'done' && imageGen.imageUrl ? (
-                  <img
-                    src={imageGen.imageUrl}
-                    alt="Generated preview"
-                    className="w-full h-full object-cover rounded-lg"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
-                    <ImageIcon className="w-8 h-8" />
-                    <span className="text-xs font-medium">
-                      {ASPECT_RATIOS_LABEL_MAP[fields.aspectRatio] || fields.aspectRatio}
-                    </span>
-                  </div>
-                )}
+                <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
+                  <ImageIcon className="w-8 h-8" />
+                  <span className="text-xs font-medium">
+                    {ASPECT_RATIOS_LABEL_MAP[fields.aspectRatio] || fields.aspectRatio}
+                  </span>
+                </div>
               </div>
             </div>
-
-            {/* Image gen error */}
-            {imageGen.status === 'error' && imageGen.errorMessage && (
-              <div className="flex items-center gap-2 text-xs text-amber-500 bg-amber-500/10 rounded-md px-3 py-2">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>{imageGen.errorMessage}</span>
-              </div>
-            )}
-
-            {/* Image actions */}
-            {imageGen.status === 'done' && imageGen.imageUrl && (
-              <div className="flex gap-2 justify-center">
-                <Button size="sm" variant="outline" onClick={downloadImage} className="text-xs gap-1">
-                  <Download className="w-3 h-3" /> Download
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => { imageGen.reset(); }} className="text-xs gap-1">
-                  <RotateCcw className="w-3 h-3" /> Generate again
-                </Button>
-              </div>
-            )}
 
             <div className="text-xs text-muted-foreground">
               {stats.words} words · {stats.chars} characters
@@ -241,15 +220,11 @@ export default function TextToImagePromptPanel({
             )}
 
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => imageGen.generate(activeEnglish)}
-                disabled={imageGen.status === 'generating' || !activeEnglish.trim()}
-              >
-                <Play className="w-3 h-3 mr-1" /> Try it now
-              </Button>
               <Button size="sm" variant="outline" onClick={copyToClipboard}>
                 <Copy className="w-3 h-3 mr-1" /> {t('action.copy')}
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleOpenInTool}>
+                <ExternalLink className="w-3 h-3 mr-1" /> Open in {toolLabel}
               </Button>
               <Button size="sm" variant="secondary" onClick={openSaveDialog} disabled={saving}>
                 <Save className="w-3 h-3 mr-1" /> {t('action.save')}
@@ -312,9 +287,3 @@ export default function TextToImagePromptPanel({
     </>
   );
 }
-
-// Small helper for label display
-import { ASPECT_RATIOS } from '@/lib/promptTemplates/textToImage';
-const ASPECT_RATIOS_LABEL_MAP: Record<string, string> = Object.fromEntries(
-  ASPECT_RATIOS.map(a => [a.value, a.label])
-);

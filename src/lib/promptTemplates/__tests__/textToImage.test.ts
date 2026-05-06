@@ -2,130 +2,196 @@ import { describe, it, expect } from 'vitest';
 import {
   assembleTextToImagePrompt,
   defaultTextToImageFields,
+  getToolUrl,
   type TextToImageFields,
+  VISUAL_STYLES,
+  COMPOSITIONS,
+  COMMON_EXCLUSIONS,
+  STYLE_AVOIDS,
+  ASPECT_RATIOS,
+  LIGHTING_OPTIONS,
+  COLOR_PALETTES,
+  QUALITY_OPTIONS,
+  TARGET_TOOLS,
 } from '../textToImage';
 
+describe('constant array counts', () => {
+  it('has exactly 10 visual styles (incl. Other)', () => expect(VISUAL_STYLES).toHaveLength(10));
+  it('has exactly 8 compositions', () => expect(COMPOSITIONS).toHaveLength(8));
+  it('has exactly 7 common exclusions', () => expect(COMMON_EXCLUSIONS).toHaveLength(7));
+  it('has exactly 5 style avoids', () => expect(STYLE_AVOIDS).toHaveLength(5));
+  it('has exactly 5 aspect ratios', () => expect(ASPECT_RATIOS).toHaveLength(5));
+  it('has exactly 8 lighting options', () => expect(LIGHTING_OPTIONS).toHaveLength(8));
+  it('has exactly 8 color palettes (incl. Custom)', () => expect(COLOR_PALETTES).toHaveLength(8));
+  it('has exactly 6 quality options', () => expect(QUALITY_OPTIONS).toHaveLength(6));
+  it('has exactly 6 target tools', () => expect(TARGET_TOOLS).toHaveLength(6));
+});
+
 describe('assembleTextToImagePrompt', () => {
-  it('produces a basic prompt from defaults (no subject)', () => {
+  it('produces a valid prompt from defaults with no double commas', () => {
     const result = assembleTextToImagePrompt(defaultTextToImageFields);
     expect(result).toContain('Photorealistic');
-    expect(result).toContain('Editorial photography');
-    // No negative prompt line when empty
-    expect(result).not.toContain('Negative prompt:');
-  });
-
-  it('builds a complete prompt with all fields', () => {
-    const full: TextToImageFields = {
-      visualStyle: 'Cinematic',
-      customStyle: '',
-      quality: 'Photorealistic',
-      subject: 'a Cambodian nurse',
-      scene: 'a modern hospital',
-      composition: 'Close-up',
-      mood: 'Dramatic',
-      details: 'sharp focus, bokeh background',
-      negativePrompt: 'blurry, dark',
-      commonExclusions: ['Text/watermarks', 'Distorted faces'],
-      aspectRatio: '16:9 (thumbnail/hero)',
-      lighting: 'Studio',
-      colorPalette: 'Mednurse brand (blue/white)',
-      customColorPalette: '',
-      targetTool: 'Generic',
-    };
-    const result = assembleTextToImagePrompt(full);
-    expect(result).toContain('Photorealistic, Cinematic');
-    expect(result).toContain('a Cambodian nurse in a modern hospital');
-    expect(result).toContain('Close-up');
-    expect(result).toContain('Studio lighting');
-    expect(result).toContain('Dramatic');
-    expect(result).toContain('Mednurse brand (blue/white)');
-    expect(result).toContain('sharp focus, bokeh background');
-    expect(result).toContain('Negative prompt: blurry, dark, Text/watermarks, Distorted faces');
-  });
-
-  it('skips empty optional fields without trailing commas', () => {
-    const fields: TextToImageFields = {
-      ...defaultTextToImageFields,
-      subject: 'a nurse',
-      mood: '',
-      details: '',
-      colorPalette: 'No constraint',
-    };
-    const result = assembleTextToImagePrompt(fields);
     expect(result).not.toContain(', ,');
-    expect(result).not.toContain('No constraint');
+    expect(result).not.toMatch(/,\s*$/m);
+  });
+
+  it('skips empty scene (no "in" segment)', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', scene: '' };
+    const result = assembleTextToImagePrompt(f);
     expect(result).toContain('a nurse');
+    expect(result).not.toContain(' in ');
   });
 
-  it('uses customStyle when visualStyle is Other', () => {
-    const fields: TextToImageFields = {
-      ...defaultTextToImageFields,
-      visualStyle: 'Other',
-      customStyle: 'Ukiyo-e woodblock print',
-      subject: 'a temple',
-    };
-    const result = assembleTextToImagePrompt(fields);
-    expect(result).toContain('Ukiyo-e woodblock print');
-    expect(result).not.toContain('Other');
+  it('skips empty moodAtmosphere', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', moodAtmosphere: '' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).not.toContain(', ,');
   });
 
-  it('uses customColorPalette when colorPalette is Custom', () => {
-    const fields: TextToImageFields = {
-      ...defaultTextToImageFields,
-      subject: 'test',
-      colorPalette: 'Custom',
-      customColorPalette: 'deep navy and gold',
-    };
-    const result = assembleTextToImagePrompt(fields);
-    expect(result).toContain('deep navy and gold');
-    expect(result).not.toContain('Custom');
+  it('skips brandVoice=None', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', brandVoice: 'None' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).not.toContain('None');
   });
 
-  it('appends Midjourney suffix correctly', () => {
-    const fields: TextToImageFields = {
+  it('includes brandVoice when set', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', brandVoice: 'Clinical / academic' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).toContain('Clinical / academic');
+  });
+
+  it('styleStrength=Strong appends "highly stylized"', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', styleStrength: 'Strong' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).toContain('highly stylized');
+  });
+
+  it('styleStrength=Subtle appends "subtle style"', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', styleStrength: 'Subtle' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).toContain('subtle style');
+  });
+
+  it('styleStrength=Moderate appends nothing extra', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'a nurse', styleStrength: 'Moderate' };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).not.toContain('stylized');
+    expect(result).not.toContain('subtle style');
+  });
+
+  it('skips empty quality array', () => {
+    const f: TextToImageFields = { ...defaultTextToImageFields, subject: 'test', quality: [] };
+    const result = assembleTextToImagePrompt(f);
+    expect(result).not.toMatch(/^,/);
+  });
+});
+
+describe('tool-specific suffixes', () => {
+  it('Midjourney: --ar --v 6 --no when exclusions exist', () => {
+    const f: TextToImageFields = {
       ...defaultTextToImageFields,
       subject: 'a nurse',
-      aspectRatio: '16:9 (thumbnail/hero)',
       targetTool: 'Midjourney',
-      negativePrompt: 'blurry',
+      aspectRatio: '16:9 (thumbnail/hero)',
+      thingsToExclude: 'blurry',
       commonExclusions: ['Text/watermarks'],
+      styleAvoid: [],
     };
-    const result = assembleTextToImagePrompt(fields);
-    expect(result).toContain('--ar 16:9 --v 6.1 --no blurry, Text/watermarks');
+    const result = assembleTextToImagePrompt(f);
+    expect(result).toContain('--ar 16:9 --v 6 --no blurry, Text/watermarks');
   });
 
-  it('appends Ideogram suffix correctly', () => {
-    const fields: TextToImageFields = {
+  it('Midjourney: no --no when no exclusions', () => {
+    const f: TextToImageFields = {
       ...defaultTextToImageFields,
       subject: 'a nurse',
-      targetTool: 'Ideogram',
-      aspectRatio: '1:1 (Instagram square)',
+      targetTool: 'Midjourney',
+      thingsToExclude: '',
+      commonExclusions: [],
+      styleAvoid: [],
     };
-    const result = assembleTextToImagePrompt(fields);
-    expect(result).toContain('Aspect ratio: 1:1');
+    const result = assembleTextToImagePrompt(f);
+    expect(result).toContain('--ar');
+    expect(result).not.toContain('--no');
   });
 
-  it('appends Flux suffix correctly', () => {
-    const fields: TextToImageFields = {
-      ...defaultTextToImageFields,
-      subject: 'a nurse',
-      targetTool: 'Flux',
-      aspectRatio: '9:16 (Reel/Story)',
-    };
-    const result = assembleTextToImagePrompt(fields);
-    expect(result).toContain('--ar 9:16');
-  });
-
-  it('appends no suffix for DALL-E and Generic', () => {
-    for (const tool of ['DALL-E', 'Generic']) {
-      const fields: TextToImageFields = {
+  for (const tool of ['Ideogram', 'Flux', 'DALL-E 3', 'Imagen', 'Generic']) {
+    it(`${tool}: uses "Aspect ratio:" format`, () => {
+      const f: TextToImageFields = {
         ...defaultTextToImageFields,
         subject: 'a nurse',
         targetTool: tool,
+        aspectRatio: '9:16 (Reel/Story)',
       };
-      const result = assembleTextToImagePrompt(fields);
-      expect(result).not.toContain('--ar');
-      expect(result).not.toContain('Aspect ratio');
-    }
+      const result = assembleTextToImagePrompt(f);
+      expect(result).toContain('Aspect ratio: 9:16');
+    });
+
+    it(`${tool}: includes "Avoid:" only when exclusions exist`, () => {
+      const f: TextToImageFields = {
+        ...defaultTextToImageFields,
+        subject: 'a nurse',
+        targetTool: tool,
+        thingsToExclude: 'dark',
+        commonExclusions: ['Blurry/low quality'],
+        styleAvoid: ['Cartoon style'],
+      };
+      const result = assembleTextToImagePrompt(f);
+      expect(result).toContain('Avoid: dark, Blurry/low quality, Cartoon style');
+    });
+  }
+
+  it('combined exclusions deduplicates repeats', () => {
+    const f: TextToImageFields = {
+      ...defaultTextToImageFields,
+      subject: 'test',
+      targetTool: 'Ideogram',
+      thingsToExclude: 'blurry',
+      commonExclusions: ['blurry', 'Text/watermarks'],
+      styleAvoid: ['Cartoon style'],
+    };
+    const result = assembleTextToImagePrompt(f);
+    // "blurry" should appear only once
+    const avoidLine = result.split('Avoid: ')[1];
+    const items = avoidLine.split(', ');
+    expect(items.filter(i => i === 'blurry')).toHaveLength(1);
+  });
+});
+
+describe('getToolUrl', () => {
+  it('Midjourney URL includes encoded prompt', () => {
+    const { url, copyFirst } = getToolUrl('Midjourney', 'a nurse');
+    expect(url).toContain('midjourney.com/imagine?prompt=');
+    expect(copyFirst).toBe(false);
+  });
+
+  it('DALL-E 3 URL includes encoded prompt', () => {
+    const { url, copyFirst } = getToolUrl('DALL-E 3', 'a nurse');
+    expect(url).toContain('chat.openai.com/?prompt=');
+    expect(copyFirst).toBe(false);
+  });
+
+  it('Imagen copies first and opens aistudio', () => {
+    const { url, copyFirst } = getToolUrl('Imagen', 'a nurse');
+    expect(url).toContain('aistudio.google.com');
+    expect(copyFirst).toBe(true);
+  });
+
+  it('Ideogram copies first and opens ideogram.ai', () => {
+    const { url, copyFirst } = getToolUrl('Ideogram', 'a nurse');
+    expect(url).toContain('ideogram.ai');
+    expect(copyFirst).toBe(true);
+  });
+
+  it('Flux copies first and opens fluxpro.ai', () => {
+    const { url, copyFirst } = getToolUrl('Flux', 'a nurse');
+    expect(url).toContain('fluxpro.ai');
+    expect(copyFirst).toBe(true);
+  });
+
+  it('Generic has no URL, just copy', () => {
+    const { url, copyFirst } = getToolUrl('Generic', 'a nurse');
+    expect(url).toBeNull();
+    expect(copyFirst).toBe(true);
   });
 });
