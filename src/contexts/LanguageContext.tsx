@@ -24,6 +24,7 @@ const translations: Record<string, Record<Language, string>> = {
   'mode.course-curriculum': { km: 'កម្មវិធីសិក្សា', en: 'Course Curriculum' },
   'mode.translation': { km: 'ការបកប្រែ', en: 'Translation' },
   'mode.customer-support': { km: 'ជំនួយអតិថិជន', en: 'Customer Support' },
+  'mode.prompt-engineer': { km: 'វិស្វករ Prompt', en: 'Prompt Engineer' },
   
   // Wizard panels
   'wizard.delegation': { km: 'ការផ្ទេរ', en: 'Delegation' },

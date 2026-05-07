@@ -23,6 +23,7 @@ import NotFound from "@/pages/NotFound";
 import MarketingPage from "@/pages/modes/Marketing";
 import LongFormWritingPage from "@/pages/modes/LongFormWriting";
 import TextToImagePage from "@/pages/modes/TextToImage";
+import PromptEngineerPage from "@/pages/modes/PromptEngineer";
 
 const queryClient = new QueryClient();
 
@@ -49,6 +50,8 @@ function AppShell() {
       navigate("/modes/long-form-writing");
     } else if (mode === 'text-to-image') {
       navigate("/modes/text-to-image");
+    } else if (mode === 'prompt-engineer') {
+      navigate("/modes/prompt-engineer");
     } else {
       navigate("/");
     }
@@ -66,6 +69,7 @@ function AppShell() {
               <Route path="/modes/marketing" element={<MarketingPage />} />
               <Route path="/modes/long-form-writing" element={<LongFormWritingPage />} />
               <Route path="/modes/text-to-image" element={<TextToImagePage />} />
+              <Route path="/modes/prompt-engineer" element={<PromptEngineerPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsLayout />}>
                 <Route path="profile" element={<ProfileSettings />} />

@@ -8,12 +8,21 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 
+const TEST_EMAIL = 'test@gmal.com';
+const TEST_PASSWORD = 'test1234';
+
 export default function AuthPage() {
   const { t } = useLanguage();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(TEST_EMAIL);
+  const [password, setPassword] = useState(TEST_PASSWORD);
   const [loading, setLoading] = useState(false);
+
+  const fillTestCredentials = () => {
+    setIsSignUp(false);
+    setEmail(TEST_EMAIL);
+    setPassword(TEST_PASSWORD);
+  };
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -34,15 +43,21 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
-        toast.success('Check your email for verification link');
+
+        if (data.session) {
+          toast.success('Account created. You are now signed in.');
+        } else {
+          toast.error('Email confirmation is still enabled in Supabase. Disable it to allow instant signup.');
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        toast.success('Signed in successfully');
       }
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
       setLoading(false);
     }
@@ -54,6 +69,15 @@ export default function AuthPage() {
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-bold text-primary font-english">MednurseAI Studio</h1>
           <p className="text-muted-foreground font-khmer">{t('app.subtitle')}</p>
+        </div>
+
+        <div className="rounded-lg border bg-muted/40 p-3 space-y-2 text-sm">
+          <p className="font-medium">Test account</p>
+          <p className="text-muted-foreground break-all">Email: {TEST_EMAIL}</p>
+          <p className="text-muted-foreground">Password: {TEST_PASSWORD}</p>
+          <Button type="button" variant="secondary" className="w-full" onClick={fillTestCredentials}>
+            Use Test Credentials
+          </Button>
         </div>
 
         <Button
@@ -104,6 +128,12 @@ export default function AuthPage() {
             {isSignUp ? t('auth.signIn') : t('auth.signUp')}
           </button>
         </p>
+
+        {isSignUp && (
+          <p className="text-center text-xs text-muted-foreground">
+            Instant signup requires Supabase email confirmation to be turned off.
+          </p>
+        )}
       </div>
     </div>
   );

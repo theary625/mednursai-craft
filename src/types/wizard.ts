@@ -1,8 +1,9 @@
-export type Mode = 
-  | 'marketing' | 'ads' | 'longform' | 'email' 
-  | 'text-to-image' | 'text-to-video' 
-  | 'patient-education' | 'course-curriculum' 
-  | 'translation' | 'customer-support';
+export type Mode =
+  | 'marketing' | 'ads' | 'longform' | 'email'
+  | 'text-to-image' | 'text-to-video'
+  | 'patient-education' | 'course-curriculum'
+  | 'translation' | 'customer-support'
+  | 'prompt-engineer';
 
 export interface WizardFields {
   // Delegation
@@ -45,6 +46,7 @@ export const defaultWizardFields: WizardFields = {
 };
 
 export const MODES: { key: Mode; icon: string }[] = [
+  { key: 'prompt-engineer', icon: 'Wand2' },
   { key: 'marketing', icon: 'Megaphone' },
   { key: 'ads', icon: 'Zap' },
   { key: 'longform', icon: 'FileText' },
